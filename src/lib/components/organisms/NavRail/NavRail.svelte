@@ -131,6 +131,7 @@
 		{#if item.href && !item.disabled}
 			<a
 				href={item.href}
+				data-nav-id={item.id}
 				aria-label={showLabels ? undefined : item.label}
 				aria-current={value === item.id ? 'page' : undefined}
 				class={itemClass(item)}
@@ -141,6 +142,7 @@
 		{:else}
 			<button
 				type="button"
+				data-nav-id={item.id}
 				aria-label={showLabels ? undefined : item.label}
 				aria-current={value === item.id ? 'page' : undefined}
 				disabled={item.disabled}
