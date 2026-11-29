@@ -5,12 +5,32 @@
 	import Maximize2 from '@lucide/svelte/icons/maximize-2';
 	import Minimize2 from '@lucide/svelte/icons/minimize-2';
 
+	export interface VideoPlayerChapter {
+		/** Texto del capítulo (se muestra en mayúsculas bajo la barra). */
+		label: string;
+		/** Segundo en el que empieza el capítulo. */
+		start: number;
+	}
+
 	interface VideoPlayerProps {
 		src?: string;
 		poster?: string;
 		title?: string;
 		/** Hover thumbnail over the seek bar (YouTube-style). Default true. */
 		preview?: boolean;
+		/**
+		 * Capítulos del vídeo. Con 2 o más se muestra la barra segmentada (un tramo por capítulo,
+		 * clic = ir al inicio del capítulo) en lugar de la barra continua con miniatura.
+		 */
+		chapters?: readonly VideoPlayerChapter[];
+		/** Duración conocida de antemano (dimensiona los segmentos antes de cargar metadatos). */
+		duration?: number;
+		/** Etiqueta accesible del grupo de capítulos. */
+		chaptersLabel?: string;
+		/** Reproduce al montar. Los navegadores lo exigen silenciado: usa `muted`. */
+		autoplay?: boolean;
+		loop?: boolean;
+		muted?: boolean;
 		class?: string;
 		onplay?: () => void;
 		onpause?: () => void;
@@ -21,6 +41,12 @@
 		poster,
 		title = 'Video',
 		preview = true,
+		chapters = [],
+		duration: durationHint = 0,
+		chaptersLabel = 'Video chapters',
+		autoplay = false,
+		loop = false,
+		muted = $bindable(false),
 		class: className = '',
 		onplay,
 		onpause
@@ -35,7 +61,7 @@
 	let current = $state(0);
 	let duration = $state(0);
 	let volume = $state(1);
-	let muted = $state(false);
+	let rootWidth = $state(0);
 	let seeking = $state(false);
 	let wasPlayingBeforeSeek = $state(false);
 	let seekValue = $state(0);
@@ -65,11 +91,38 @@
 	const PREVIEW_PAD = 10;
 	const CARET_MAX = PREVIEW_HALF - 14;
 
+	const CHAPTERS_WIDE_PX = 512;
+
+	const hasChapters = $derived(chapters.length > 1);
+	const showPreview = $derived(preview && !hasChapters);
+	const chapterWide = $derived(isFullscreen || rootWidth >= CHAPTERS_WIDE_PX);
+	const total = $derived(duration || durationHint);
+	const segments = $derived.by(() => {
+		const list = [...chapters].sort((a, b) => a.start - b.start);
+		return list.map((chapter, i) => {
+			const end = list[i + 1]?.start ?? total;
+			const length = total > 0 ? Math.max(end - chapter.start, 0.001) : 1;
+			return { ...chapter, end, length };
+		});
+	});
+	const activeChapter = $derived.by(() => {
+		let found = 0;
+		segments.forEach((segment, i) => {
+			if (current >= segment.start) found = i;
+		});
+		return found;
+	});
+	const activeChapterLabel = $derived(segments[activeChapter]?.label ?? '');
+
 	const progress = $derived(duration > 0 ? (seeking ? seekValue : current) / duration : 0);
-	const bubblePct = $derived(seeking ? (duration > 0 ? (seekValue / duration) * 100 : 0) : hoverPct);
+	const bubblePct = $derived(
+		seeking ? (duration > 0 ? (seekValue / duration) * 100 : 0) : hoverPct
+	);
 	const bubbleTime = $derived(seeking ? seekValue : hoverTime);
 	/** Keep visible while hovering/seeking — never toggle on frame-ready (avoids flicker). */
-	const showBubble = $derived(preview && duration > 0 && (hoverVisible || seeking) && !loadError);
+	const showBubble = $derived(
+		showPreview && duration > 0 && (hoverVisible || seeking) && !loadError
+	);
 	const showChrome = $derived(controlsVisible || !playing || seeking);
 
 	function format(t: number) {
@@ -123,7 +176,7 @@
 	}
 
 	function syncPreview(time: number) {
-		if (!preview || !previewVideo || !Number.isFinite(time)) return;
+		if (!showPreview || !previewVideo || !Number.isFinite(time)) return;
 		const clamped = Math.min(Math.max(time, 0), Math.max((duration || 0) - 0.05, 0));
 		// Skip tiny moves / spam while a seek is in flight
 		if (previewSeeking && Math.abs(clamped - pendingPreviewTime) < 0.2) return;
@@ -211,10 +264,27 @@
 		bumpControls();
 	}
 
+	function seekToChapter(index: number) {
+		const segment = segments[index];
+		if (!video || !segment || loadError) return;
+		const max = Math.max((total || segment.start) - 0.05, 0);
+		const next = Math.min(Math.max(segment.start, 0), max);
+		video.currentTime = next;
+		current = next;
+		if (video.ended) void video.play();
+		bumpControls();
+	}
+
+	function chapterFill(index: number) {
+		const segment = segments[index];
+		const time = seeking ? seekValue : current;
+		return Math.min(Math.max((time - segment.start) / segment.length, 0), 1) * 100;
+	}
+
 	function onTrackPointerMove(e: PointerEvent) {
 		bumpControls();
 		clearLeaveTimer();
-		if (!preview || duration <= 0 || loadError) return;
+		if (!showPreview || duration <= 0 || loadError) return;
 		const el = e.currentTarget as HTMLElement;
 		const t = timeFromPointer(e, el);
 		hoverVisible = true;
@@ -334,11 +404,12 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
 	bind:this={root}
+	bind:clientWidth={rootWidth}
 	class={[
 		'group/player overflow-hidden outline-none',
 		isFullscreen
-			? 'flex h-full w-full flex-col bg-black'
-			: 'rounded-2xl border border-border bg-surface-elevated shadow-sm',
+			? 'bg-black flex h-full w-full flex-col'
+			: 'rounded-2xl border-border bg-surface-elevated shadow-sm border',
 		isFullscreen && !showChrome && 'cursor-none',
 		className
 	]}
@@ -351,20 +422,16 @@
 	aria-label={title}
 >
 	<div
-		class={[
-			'relative overflow-hidden bg-zinc-950',
-			isFullscreen ? 'min-h-0 flex-1' : ''
-		]}
+		class={['bg-zinc-950 relative overflow-hidden', isFullscreen ? 'min-h-0 flex-1' : '']}
 		bind:this={stageEl}
 	>
 		<video
 			bind:this={video}
-			class={[
-				'w-full',
-				isFullscreen ? 'h-full object-contain' : 'aspect-video object-cover'
-			]}
+			class={['w-full', isFullscreen ? 'h-full object-contain' : 'aspect-video object-cover']}
 			{src}
 			{poster}
+			{autoplay}
+			{loop}
 			playsinline
 			preload="metadata"
 			onplay={() => {
@@ -395,16 +462,16 @@
 
 		{#if loadError}
 			<div
-				class="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-zinc-950 px-4 text-center"
+				class="inset-0 gap-1 bg-zinc-950 px-4 absolute flex flex-col items-center justify-center text-center"
 			>
 				<p class="text-sm font-medium text-white">No se pudo cargar el vídeo</p>
-				<p class="truncate text-[11px] text-white/50">{src}</p>
+				<p class="text-white/50 truncate text-[11px]">{src}</p>
 			</div>
 		{:else if !playing && !seeking}
 			<button
 				type="button"
 				class={[
-					'absolute inset-0 z-10 flex items-center justify-center bg-black/25 transition hover:bg-black/35',
+					'inset-0 bg-black/25 hover:bg-black/35 absolute z-10 flex items-center justify-center transition',
 					isFullscreen && !showChrome && 'opacity-0'
 				]}
 				onclick={(e) => {
@@ -414,26 +481,26 @@
 				aria-label="Play {title}"
 			>
 				<span
-					class="flex h-14 w-14 items-center justify-center rounded-full bg-white/95 text-zinc-900 shadow-lg sm:h-16 sm:w-16"
+					class="h-14 w-14 bg-white/95 text-zinc-900 shadow-lg sm:h-16 sm:w-16 flex items-center justify-center rounded-full"
 				>
-					<Play class="h-6 w-6 translate-x-px sm:h-7 sm:w-7" fill="currentColor" strokeWidth={0} />
+					<Play class="h-6 w-6 sm:h-7 sm:w-7 translate-x-px" fill="currentColor" strokeWidth={0} />
 				</span>
 			</button>
 		{/if}
 
-		{#if preview}
+		{#if showPreview}
 			<div
 				class={[
-					'pointer-events-none absolute bottom-2 z-30 w-max -translate-x-1/2',
+					'bottom-2 pointer-events-none absolute z-30 w-max -translate-x-1/2',
 					showBubble && (!isFullscreen || showChrome) ? 'opacity-100' : 'opacity-0',
 					isFullscreen && 'bottom-24'
 				]}
 				style:left="{previewLeftPx}px"
 				aria-hidden="true"
 			>
-				<div class="flex w-[7.5rem] flex-col items-stretch sm:w-[8.5rem]">
+				<div class="sm:w-[8.5rem] flex w-[7.5rem] flex-col items-stretch">
 					<div
-						class="relative overflow-hidden rounded-md bg-zinc-950 shadow-[0_8px_30px_rgb(0,0,0,0.45)] ring-1 ring-white/25"
+						class="rounded-md bg-zinc-950 ring-white/25 relative overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.45)] ring-1"
 					>
 						<video
 							bind:this={previewVideo}
@@ -441,11 +508,11 @@
 							muted
 							playsinline
 							preload="auto"
-							class="block aspect-video h-[4.25rem] w-full object-cover sm:h-[4.75rem]"
+							class="aspect-video sm:h-[4.75rem] block h-[4.25rem] w-full object-cover"
 							onseeked={onPreviewSeeked}
 						></video>
 						<span
-							class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-1.5 pb-1 pt-5 text-center font-mono text-[10px] font-semibold tabular-nums text-white"
+							class="inset-x-0 bottom-0 from-black/75 via-black/35 px-1.5 pb-1 pt-5 font-mono font-semibold text-white absolute bg-gradient-to-t to-transparent text-center text-[10px] tabular-nums"
 						>
 							{format(bubbleTime)}
 						</span>
@@ -453,7 +520,7 @@
 					<!-- Caret tracks the scrub thumb, even when the bubble is edge-clamped -->
 					<div class="relative h-[7px] w-full">
 						<div
-							class="absolute left-1/2 top-0 h-0 w-0 border-x-[6px] border-t-[7px] border-x-transparent border-t-zinc-950"
+							class="top-0 h-0 w-0 border-t-zinc-950 absolute left-1/2 border-x-[6px] border-t-[7px] border-x-transparent"
 							style:transform="translateX(calc(-50% + {caretOffsetPx}px))"
 							style:filter="drop-shadow(0 1px 0 rgb(255 255 255 / 0.2))"
 						></div>
@@ -466,32 +533,32 @@
 		{#if isFullscreen}
 			<div
 				class={[
-					'pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/70 via-transparent to-black/25 transition-opacity duration-300',
+					'inset-0 from-black/70 to-black/25 pointer-events-none absolute z-20 bg-gradient-to-t via-transparent transition-opacity duration-300',
 					showChrome ? 'opacity-100' : 'opacity-0'
 				]}
 			></div>
 
 			<div
 				class={[
-					'absolute inset-x-0 top-0 z-20 px-4 py-3 transition-opacity duration-300',
+					'inset-x-0 top-0 px-4 py-3 absolute z-20 transition-opacity duration-300',
 					showChrome ? 'opacity-100' : 'pointer-events-none opacity-0'
 				]}
 			>
-				<p class="truncate text-sm font-medium text-white drop-shadow">{title}</p>
+				<p class="text-sm font-medium text-white drop-shadow truncate">{title}</p>
 			</div>
 
 			<div
 				class={[
-					'absolute inset-x-0 bottom-0 z-20 space-y-2 px-3 pb-3 pt-8 transition-opacity duration-300 sm:px-5 sm:pb-4',
+					'inset-x-0 bottom-0 space-y-2 px-3 pb-3 pt-8 sm:px-5 sm:pb-4 absolute z-20 transition-opacity duration-300',
 					showChrome ? 'opacity-100' : 'pointer-events-none opacity-0'
 				]}
 			>
 				{@render seekBar('fs')}
-				<div class="flex items-center justify-between gap-3">
-					<div class="flex items-center gap-1">
+				<div class="gap-3 flex items-center justify-between">
+					<div class="gap-1 flex items-center">
 						<button
 							type="button"
-							class="flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:bg-white/15 disabled:opacity-40"
+							class="h-10 w-10 text-white hover:bg-white/15 flex items-center justify-center rounded-full transition disabled:opacity-40"
 							onclick={toggle}
 							disabled={loadError}
 							aria-label={playing ? 'Pause' : 'Play'}
@@ -502,20 +569,25 @@
 								<Play class="h-5 w-5 translate-x-px" fill="currentColor" strokeWidth={0} />
 							{/if}
 						</button>
-						<span class="font-mono text-xs tabular-nums text-white/90">
+						<span class="font-mono text-xs text-white/90 tabular-nums">
 							{format(seeking ? seekValue : current)} / {format(duration)}
 						</span>
 					</div>
 
-					<div class="flex items-center gap-1">
+					<div class="gap-1 flex items-center">
 						<div
 							class="[&_button]:text-white/90 [&_button:hover]:bg-white/15 [&_button:hover]:text-white [&_input]:accent-white"
 						>
-							<VolumeControl variant="compact" bind:value={volume} bind:muted disabled={loadError} />
+							<VolumeControl
+								variant="compact"
+								bind:value={volume}
+								bind:muted
+								disabled={loadError}
+							/>
 						</div>
 						<button
 							type="button"
-							class="flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:bg-white/15"
+							class="h-10 w-10 text-white hover:bg-white/15 flex items-center justify-center rounded-full transition"
 							onclick={() => void toggleFullscreen()}
 							aria-label="Exit fullscreen"
 						>
@@ -528,20 +600,29 @@
 	</div>
 
 	{#if !isFullscreen}
-		<div class="space-y-2 border-t border-border bg-surface-elevated px-3 py-2.5">
-			<div class="flex items-center justify-between gap-2">
-				<p class="truncate text-sm font-medium text-primary">{title}</p>
-				<span class="font-mono text-[10px] tabular-nums text-muted">
-					{format(seeking ? seekValue : current)} / {format(duration)}
+		<div class="space-y-2 border-border bg-surface-elevated px-3 py-2.5 border-t">
+			<div class="gap-2 flex items-center justify-between">
+				<p class="text-sm font-medium text-primary truncate">{title}</p>
+				<span class="gap-2 flex shrink-0 items-center">
+					{#if hasChapters && !chapterWide}
+						<span
+							class="font-semibold tracking-wide text-brand-500 max-w-[10rem] truncate text-[10px] uppercase"
+						>
+							{activeChapterLabel}
+						</span>
+					{/if}
+					<span class="font-mono text-muted text-[10px] tabular-nums">
+						{format(seeking ? seekValue : current)} / {format(duration)}
+					</span>
 				</span>
 			</div>
 
 			{@render seekBar('inline')}
 
-			<div class="flex items-center justify-between gap-2">
+			<div class="gap-2 flex items-center justify-between">
 				<button
 					type="button"
-					class="flex h-9 w-9 items-center justify-center rounded-lg text-secondary transition hover:bg-surface-overlay hover:text-primary disabled:opacity-40"
+					class="h-9 w-9 rounded-lg text-secondary hover:bg-surface-overlay hover:text-primary flex items-center justify-center transition disabled:opacity-40"
 					onclick={toggle}
 					disabled={loadError}
 					aria-label={playing ? 'Pause' : 'Play'}
@@ -557,7 +638,7 @@
 
 				<button
 					type="button"
-					class="flex h-9 w-9 items-center justify-center rounded-lg text-secondary transition hover:bg-surface-overlay hover:text-primary"
+					class="h-9 w-9 rounded-lg text-secondary hover:bg-surface-overlay hover:text-primary flex items-center justify-center transition"
 					onclick={() => void toggleFullscreen()}
 					aria-label="Fullscreen"
 				>
@@ -569,55 +650,102 @@
 </div>
 
 {#snippet seekBar(tone: 'inline' | 'fs')}
-	<div
-		class="relative py-1.5"
-		data-seek-track
-		onpointermove={onTrackPointerMove}
-		onpointerleave={onTrackPointerLeave}
-		role="presentation"
-	>
-		<div class="relative h-1.5">
-			<div
-				class={[
-					'h-1.5 overflow-hidden rounded-full',
-					tone === 'fs' ? 'bg-white/25' : 'bg-surface-overlay'
-				]}
-			>
-				<div
-					class={[
-						'h-full rounded-full',
-						tone === 'fs' ? 'bg-brand-400' : 'bg-brand-500',
-						!seeking && 'transition-[width] duration-100'
-					]}
-					style:width="{progress * 100}%"
-				></div>
-			</div>
-			{#if showBubble}
-				<div
-					class={[
-						'pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full shadow ring-2',
-						tone === 'fs'
-							? 'bg-brand-400 ring-white'
-							: 'bg-brand-500 ring-white dark:ring-zinc-900'
-					]}
-					style:left="{bubblePct}%"
-				></div>
-			{/if}
-			<input
-				type="range"
-				min="0"
-				max={duration || 0}
-				step="0.05"
-				value={seeking ? seekValue : current}
-				onpointerdown={onSeekPointerDown}
-				onpointerup={onSeekPointerUp}
-				onpointercancel={onSeekPointerUp}
-				onchange={onSeekPointerUp}
-				oninput={onSeekInput}
-				disabled={loadError || duration <= 0}
-				class="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-				aria-label="Seek"
-			/>
+	{#if hasChapters}
+		<div role="group" aria-label={chaptersLabel} class="flex gap-[3px]">
+			{#each segments as segment, i (segment.start)}
+				<button
+					type="button"
+					class="group/seg min-w-0 pt-1 cursor-pointer text-left focus-visible:outline-none disabled:cursor-not-allowed"
+					style:flex={`${segment.length} 1 0`}
+					aria-label={segment.label || title}
+					aria-current={i === activeChapter ? 'true' : undefined}
+					title={segment.label}
+					disabled={loadError}
+					onclick={() => seekToChapter(i)}
+				>
+					<span
+						class={[
+							'h-1 group-hover/seg:h-1.5 group-focus-visible/seg:h-1.5 relative block overflow-hidden rounded-full transition-[height] duration-150 group-focus-visible/seg:ring-2',
+							tone === 'fs'
+								? 'bg-white/25 group-focus-visible/seg:ring-brand-400/60'
+								: 'bg-surface-overlay group-focus-visible/seg:ring-brand-500/60'
+						]}
+					>
+						<span
+							class={['inset-y-0 left-0 absolute', tone === 'fs' ? 'bg-brand-400' : 'bg-brand-500']}
+							style:width="{chapterFill(i)}%"
+						></span>
+					</span>
+					{#if chapterWide}
+						<span
+							class={[
+								'mt-2 font-semibold tracking-wide block truncate text-[11px] leading-none uppercase transition-colors',
+								tone === 'fs'
+									? i === activeChapter
+										? 'text-white'
+										: 'text-white/50 group-hover/seg:text-white/85'
+									: i === activeChapter
+										? 'text-primary'
+										: 'text-muted group-hover/seg:text-secondary'
+							]}
+						>
+							{segment.label}
+						</span>
+					{/if}
+				</button>
+			{/each}
 		</div>
-	</div>
+	{:else}
+		<div
+			class="py-1.5 relative"
+			data-seek-track
+			onpointermove={onTrackPointerMove}
+			onpointerleave={onTrackPointerLeave}
+			role="presentation"
+		>
+			<div class="h-1.5 relative">
+				<div
+					class={[
+						'h-1.5 overflow-hidden rounded-full',
+						tone === 'fs' ? 'bg-white/25' : 'bg-surface-overlay'
+					]}
+				>
+					<div
+						class={[
+							'h-full rounded-full',
+							tone === 'fs' ? 'bg-brand-400' : 'bg-brand-500',
+							!seeking && 'transition-[width] duration-100'
+						]}
+						style:width="{progress * 100}%"
+					></div>
+				</div>
+				{#if showBubble}
+					<div
+						class={[
+							'h-3 w-3 shadow pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2',
+							tone === 'fs'
+								? 'bg-brand-400 ring-white'
+								: 'bg-brand-500 ring-white dark:ring-zinc-900'
+						]}
+						style:left="{bubblePct}%"
+					></div>
+				{/if}
+				<input
+					type="range"
+					min="0"
+					max={duration || 0}
+					step="0.05"
+					value={seeking ? seekValue : current}
+					onpointerdown={onSeekPointerDown}
+					onpointerup={onSeekPointerUp}
+					onpointercancel={onSeekPointerUp}
+					onchange={onSeekPointerUp}
+					oninput={onSeekInput}
+					disabled={loadError || duration <= 0}
+					class="inset-0 absolute h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+					aria-label="Seek"
+				/>
+			</div>
+		</div>
+	{/if}
 {/snippet}

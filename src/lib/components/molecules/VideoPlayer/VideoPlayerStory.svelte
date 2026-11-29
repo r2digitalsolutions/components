@@ -1,7 +1,14 @@
 <script lang="ts">
 	import VideoPlayer from './VideoPlayer.svelte';
 
-	type Example = 'flower' | 'bunny' | 'sintel' | 'clip' | 'gallery' | 'no-preview';
+	type Example = 'flower' | 'bunny' | 'sintel' | 'clip' | 'gallery' | 'no-preview' | 'chapters';
+
+	const chapters = [
+		{ label: 'Intro', start: 0 },
+		{ label: 'Bosque', start: 60 },
+		{ label: 'Persecución', start: 240 },
+		{ label: 'Final', start: 480 }
+	];
 
 	let {
 		example = 'flower'
@@ -44,21 +51,39 @@
 </script>
 
 {#if example === 'gallery'}
-	<div class="w-full max-w-4xl space-y-4">
+	<div class="max-w-4xl space-y-4 w-full">
 		<div class="space-y-1">
 			<p class="text-sm font-semibold text-primary">Video gallery</p>
 			<p class="text-xs text-secondary">
 				Varios players. Pasa el ratón por la barra de progreso para ver la miniatura.
 			</p>
 		</div>
-		<div class="grid gap-4 md:grid-cols-2">
+		<div class="gap-4 md:grid-cols-2 grid">
 			{#each gallery as item (item.src)}
 				<VideoPlayer class="w-full" src={item.src} poster={item.poster} title={item.title} />
 			{/each}
 		</div>
 	</div>
+{:else if example === 'chapters'}
+	<div class="max-w-xl space-y-3 w-full">
+		<div class="space-y-1">
+			<p class="text-sm font-semibold text-primary">Video con capítulos</p>
+			<p class="text-xs text-secondary">
+				Barra segmentada por capítulo: clic en un tramo = ir al inicio. Con ancho estrecho la
+				etiqueta activa pasa junto al tiempo.
+			</p>
+		</div>
+		<VideoPlayer
+			class="w-full"
+			src={samples.bunny.src}
+			poster={samples.bunny.poster}
+			title={samples.bunny.title}
+			{chapters}
+			duration={596}
+		/>
+	</div>
 {:else if example === 'no-preview'}
-	<div class="w-full max-w-xl space-y-3">
+	<div class="max-w-xl space-y-3 w-full">
 		<div class="space-y-1">
 			<p class="text-sm font-semibold text-primary">Without hover preview</p>
 			<p class="text-xs text-secondary">Misma API, con preview desactivado.</p>
@@ -73,7 +98,7 @@
 	</div>
 {:else}
 	{@const item = samples[example]}
-	<div class="w-full max-w-xl space-y-3">
+	<div class="max-w-xl space-y-3 w-full">
 		<div class="space-y-1">
 			<p class="text-sm font-semibold text-primary">Video player</p>
 			<p class="text-xs text-secondary">

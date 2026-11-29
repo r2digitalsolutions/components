@@ -510,6 +510,7 @@ export type {
 } from './components/molecules/ImageCropper/ImageCropper.svelte';
 export { default as AudioPlayer } from './components/molecules/AudioPlayer/AudioPlayer.svelte';
 export { default as VideoPlayer } from './components/molecules/VideoPlayer/VideoPlayer.svelte';
+export type { VideoPlayerChapter } from './components/molecules/VideoPlayer/VideoPlayer.svelte';
 export { default as VolumeControl } from './components/molecules/VolumeControl/VolumeControl.svelte';
 export { default as Playlist } from './components/molecules/Playlist/Playlist.svelte';
 export type { PlaylistTrack } from './components/molecules/Playlist/Playlist.svelte';

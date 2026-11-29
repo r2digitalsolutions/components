@@ -8,7 +8,7 @@ const meta = {
 	argTypes: {
 		example: {
 			control: 'select',
-			options: ['flower', 'bunny', 'sintel', 'clip', 'gallery', 'no-preview']
+			options: ['flower', 'bunny', 'sintel', 'clip', 'gallery', 'no-preview', 'chapters']
 		}
 	},
 	args: { example: 'flower' }
@@ -32,6 +32,10 @@ export const ShortClip: Story = {
 };
 export const Gallery: Story = {
 	args: { example: 'gallery' }
+};
+export const WithChapters: Story = {
+	name: 'With chapters',
+	args: { example: 'chapters' }
 };
 export const WithoutPreview: Story = {
 	name: 'Without preview',
