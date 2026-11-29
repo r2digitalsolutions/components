@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ct } from '$lib/utils/canvasI18n.js';
 	import MediaKindIcon from '$lib/components/atoms/MediaKindIcon/MediaKindIcon.svelte';
 	import IconButton from '$lib/components/atoms/IconButton/IconButton.svelte';
 	import Tooltip from '$lib/components/atoms/Tooltip/Tooltip.svelte';
@@ -16,7 +17,7 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Pencil from '@lucide/svelte/icons/pencil';
 
-	export 	interface MediaLayerListItem {
+	export interface MediaLayerListItem {
 		id: string;
 		name: string;
 		kind: CanvasLayerKind;
@@ -232,9 +233,9 @@
 </script>
 
 <ul
-	class={['flex flex-col gap-0.5 p-1', className]}
+	class={['gap-0.5 p-1 flex flex-col', className]}
 	role="listbox"
-	aria-label="Layers"
+	aria-label={ct('Layers')}
 	aria-multiselectable="true"
 >
 	{#each tree as layer (layer.id)}
@@ -265,12 +266,12 @@
 					dropElement = false;
 				}}
 				class={[
-					'flex w-full items-center gap-0.5 rounded-md px-1 py-1 text-left text-xs transition-colors',
+					'gap-0.5 rounded-md px-1 py-1 text-xs flex w-full items-center text-left transition-colors',
 					activeSet.has(layer.id)
 						? 'bg-brand-500/15 text-primary'
 						: 'text-secondary hover:bg-surface-overlay hover:text-primary',
 					dragId === layer.id && 'opacity-50',
-					nesting && 'ring-1 ring-brand-500 bg-brand-500/10'
+					nesting && 'ring-brand-500 bg-brand-500/10 ring-1'
 				]}
 				style:padding-left={`${4 + layer.depth * 12}px`}
 				title={isContainerKind(layer.kind)
@@ -287,8 +288,8 @@
 				{#if hasKids}
 					<button
 						type="button"
-						class="shrink-0 rounded p-0.5 text-muted hover:bg-surface-overlay hover:text-primary"
-						aria-label={collapsed.has(layer.id) ? 'Expand' : 'Collapse'}
+						class="rounded p-0.5 text-muted hover:bg-surface-overlay hover:text-primary shrink-0"
+						aria-label={collapsed.has(layer.id) ? ct('Expand') : ct('Collapse')}
 						onclick={(e) => toggleCollapse(layer.id, e)}
 					>
 						<ChevronRight
@@ -296,21 +297,21 @@
 						/>
 					</button>
 				{:else}
-					<span class="inline-block w-4 shrink-0"></span>
+					<span class="w-4 inline-block shrink-0"></span>
 				{/if}
-				<span class="shrink-0 cursor-grab text-muted active:cursor-grabbing" aria-hidden="true">
+				<span class="text-muted shrink-0 cursor-grab active:cursor-grabbing" aria-hidden="true">
 					<GripVertical class="h-3.5 w-3.5" />
 				</span>
 				<MediaKindIcon kind={layer.kind} size="sm" class="shrink-0 opacity-80" />
-				<span class="min-w-0 flex-1 truncate font-medium">{layer.name}</span>
+				<span class="min-w-0 font-medium flex-1 truncate">{layer.name}</span>
 				{#if layer.kind === 'widget'}
 					<span
-						class="shrink-0 rounded bg-brand-500/20 px-1 text-[9px] font-bold uppercase text-brand-600"
-						title="User Widget"
-					>W</span>
+						class="rounded bg-brand-500/20 px-1 font-bold text-brand-600 shrink-0 text-[9px] uppercase"
+						title={ct('User Widget')}>W</span
+					>
 					{#if (layer.namedSlotCount ?? 0) > 0}
 						<span
-							class="shrink-0 rounded bg-sky-500/15 px-1 text-[9px] font-bold uppercase text-sky-600"
+							class="rounded bg-sky-500/15 px-1 font-bold text-sky-600 shrink-0 text-[9px] uppercase"
 							title="{layer.namedSlotCount} named slot(s) — nest a child and set Fill slot"
 						>
 							S{layer.namedSlotCount}
@@ -318,7 +319,7 @@
 					{/if}
 					{#if oneditwidget}
 						<IconButton
-							label="Edit widget"
+							label={ct('Edit widget')}
 							size="xs"
 							onclick={(e) => {
 								e.stopPropagation();
@@ -331,34 +332,39 @@
 				{/if}
 				{#if layer.parentId}
 					<Tooltip
-						content="Remove from parent — move this layer out of its group / wrapper"
+						content={ct('Remove from parent — move this layer out of its group / wrapper')}
 						side="top"
 					>
 						<button
 							type="button"
-							class="shrink-0 rounded px-1 text-[9px] font-semibold uppercase tracking-wide text-muted hover:bg-surface-overlay hover:text-primary"
-							aria-label="Remove from parent group"
+							class="rounded px-1 font-semibold tracking-wide text-muted hover:bg-surface-overlay hover:text-primary shrink-0 text-[9px] uppercase"
+							aria-label={ct('Remove from parent group')}
 							onclick={(e) => {
 								e.stopPropagation();
-								onreparent?.(layer.id, (() => {
-									const parent = layers.find((l) => l.id === layer.parentId);
-									return parent?.parentId ?? null;
-								})());
+								onreparent?.(
+									layer.id,
+									(() => {
+										const parent = layers.find((l) => l.id === layer.parentId);
+										return parent?.parentId ?? null;
+									})()
+								);
 							}}
 						>
-							Out
+							{ct('Out')}
 						</button>
 					</Tooltip>
 				{/if}
 				{#if isContainerKind(layer.kind)}
 					<Tooltip
-						content="Nest inside — drop a layer or element here to make it a child of this container"
+						content={ct(
+							'Nest inside — drop a layer or element here to make it a child of this container'
+						)}
 						side="top"
 					>
 						<button
 							type="button"
-							class="shrink-0 rounded px-1 text-[9px] font-semibold uppercase tracking-wide text-muted hover:bg-surface-overlay hover:text-primary"
-							aria-label="Drop target: nest inside this container"
+							class="rounded px-1 font-semibold tracking-wide text-muted hover:bg-surface-overlay hover:text-primary shrink-0 text-[9px] uppercase"
+							aria-label={ct('Drop target: nest inside this container')}
 							ondragover={(e) => {
 								e.preventDefault();
 								e.stopPropagation();
@@ -367,12 +373,12 @@
 							}}
 							ondrop={(e) => onDrop(layer.id, e, true)}
 						>
-							In
+							{ct('In')}
 						</button>
 					</Tooltip>
 				{/if}
 				<IconButton
-					label={layer.visible === false ? 'Show' : 'Hide'}
+					label={layer.visible === false ? ct('Show') : ct('Hide')}
 					size="xs"
 					onclick={(e) => {
 						e.stopPropagation();
@@ -407,6 +413,6 @@
 			</div>
 		</li>
 	{:else}
-		<li class="px-2 py-4 text-center text-xs text-muted">No layers</li>
+		<li class="px-2 py-4 text-xs text-muted text-center">{ct('No layers')}</li>
 	{/each}
 </ul>

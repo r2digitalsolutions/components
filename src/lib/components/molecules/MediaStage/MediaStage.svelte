@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ct } from '$lib/utils/canvasI18n.js';
 	import { onMount, setContext } from 'svelte';
 	import MediaLayerItem from '$lib/components/molecules/MediaLayerItem/MediaLayerItem.svelte';
 	import MarqueeRect from '$lib/components/atoms/MarqueeRect/MarqueeRect.svelte';
@@ -1205,7 +1206,7 @@
 			data-ruler="x"
 			class="min-w-0 relative flex-1 cursor-ns-resize overflow-hidden"
 			style:height={`${RULER_TOP}px`}
-			title="Drag down to add a horizontal guide"
+			title={ct('Drag down to add a horizontal guide')}
 			onpointerdown={(e) => {
 				if (e.button !== 0) return;
 				beginRulerDrag('horizontal', e);
@@ -1252,7 +1253,7 @@
 			data-ruler="y"
 			class="border-black/10 dark:border-white/10 relative z-30 shrink-0 cursor-ew-resize overflow-hidden border-r bg-[#eceff3] dark:bg-[#1e2329]"
 			style:width={`${RULER_LEFT}px`}
-			title="Drag right to add a vertical guide"
+			title={ct('Drag right to add a vertical guide')}
 			onpointerdown={(e) => {
 				if (e.button !== 0) return;
 				beginRulerDrag('vertical', e);
@@ -1298,7 +1299,7 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			bind:this={viewportEl}
-			class="min-h-0 min-w-0 relative flex-1 overflow-auto bg-neutral-200 dark:bg-neutral-950"
+			class="min-h-0 min-w-0 bg-neutral-200 dark:bg-neutral-950 relative flex-1 overflow-auto"
 			role="presentation"
 			onclick={clearSelectionIfEmptyClick}
 			ondragover={handleElementDragOver}
@@ -1591,7 +1592,7 @@
 							</div>
 							{#if showGrid}
 								<div
-									class="pointer-events-none absolute inset-0 overflow-hidden"
+									class="inset-0 pointer-events-none absolute overflow-hidden"
 									style:z-index="2000000"
 									style={gridOverlayStyle}
 									aria-hidden="true"
@@ -1635,19 +1636,19 @@
 				style:height={guide.orientation === 'vertical'
 					? `${RULER_TOP + tickY(0) + boardH}px`
 					: undefined}
-				title={locked ? 'Guide locked' : 'Drag to move · Double-click to remove'}
+				title={locked ? ct('Guide locked') : ct('Drag to move · Double-click to remove')}
 				onpointerdown={(e) => beginGuideDrag(guide, e)}
 				ondblclick={() => removeGuide(guide.id)}
 			>
 				<span
-					class="pointer-events-none absolute left-1/2 w-px -translate-x-1/2 bg-white"
+					class="bg-white pointer-events-none absolute left-1/2 w-px -translate-x-1/2"
 					style:top="0px"
 					style:height="{Math.max(0, RULER_TOP + tickY(0))}px"
 					style:display={guide.orientation === 'vertical' ? undefined : 'none'}
 					aria-hidden="true"
 				></span>
 				<span
-					class="pointer-events-none absolute top-1/2 h-px w-full -translate-y-1/2 bg-white"
+					class="bg-white pointer-events-none absolute top-1/2 h-px w-full -translate-y-1/2"
 					style:left="0px"
 					style:width={guide.orientation === 'horizontal'
 						? `${Math.max(0, RULER_LEFT + tickX(0))}px`
@@ -1657,7 +1658,7 @@
 				></span>
 				<span
 					class={[
-						'pointer-events-none absolute bg-neutral-950',
+						'bg-neutral-950 pointer-events-none absolute',
 						guide.orientation === 'vertical'
 							? 'left-1/2 w-px -translate-x-1/2'
 							: 'h-px -translate-y-1/2'
@@ -1673,7 +1674,7 @@
 					aria-hidden="true"
 				></span>
 				<span
-					class="pointer-events-none absolute rounded bg-white px-1 py-px text-[10px] leading-none font-medium text-neutral-950"
+					class="rounded bg-white px-1 font-medium text-neutral-950 pointer-events-none absolute py-px text-[10px] leading-none"
 					style:left={guide.orientation === 'vertical'
 						? '10px'
 						: `${Math.max(0, RULER_LEFT + tickX(0)) + 6}px`}
@@ -1688,7 +1689,7 @@
 		{#if instagramCuts}
 			{#each instagramCells as cell (cell.n)}
 				<span
-					class="pointer-events-none absolute z-[2100001] text-[11px] font-medium leading-none text-white"
+					class="font-medium text-white pointer-events-none absolute z-[2100001] text-[11px] leading-none"
 					style:left="{RULER_LEFT + tickX(cell.x) + 6}px"
 					style:top="{RULER_TOP + tickY(cell.y) + 6}px"
 					style:text-shadow="0 0 2px #000, 0 1px 2px #000"
@@ -1736,7 +1737,7 @@
 		<div
 			class="bottom-3 rounded-md bg-neutral-900/90 px-3 py-1.5 text-white pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 text-[11px]"
 		>
-			Click to add · near start to close · double-click / Enter to finish · Esc cancel
+			{ct('Click to add · near start to close · double-click / Enter to finish · Esc cancel')}
 		</div>
 	{/if}
 
@@ -1756,7 +1757,7 @@
 					class="h-3 w-3 border-blue-400/80 bg-white/80 absolute z-45 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed"
 					style:left={`${mx}px`}
 					style:top={`${my}px`}
-					title="Double-click to add point"
+					title={ct('Double-click to add point')}
 					ondblclick={(e) => insertPathPoint(i, e)}
 				></button>
 			{/if}
@@ -1769,7 +1770,7 @@
 				]}
 				style:left={`${sx}px`}
 				style:top={`${sy}px`}
-				title="Drag to move · Alt+Delete to remove point"
+				title={ct('Drag to move · Alt+Delete to remove point')}
 				onpointerdown={(e) => beginPathPointDrag(i, e)}
 			></div>
 		{/each}
@@ -1779,21 +1780,21 @@
 		{@const previewPos = Math.round(
 			(guidePreview.orientation === 'vertical' ? guidePreview.x : guidePreview.y) / scale
 		)}
-		<div class="pointer-events-none absolute inset-0 z-50 overflow-hidden" aria-hidden="true">
+		<div class="inset-0 pointer-events-none absolute z-50 overflow-hidden" aria-hidden="true">
 			{#if guidePreview.orientation === 'vertical'}
 				<div
-					class="absolute top-0 w-px bg-white"
+					class="top-0 bg-white absolute w-px"
 					style:left={`${RULER_LEFT + tickX(0) + guidePreview.x}px`}
 					style:height={`${Math.max(0, RULER_TOP + tickY(0))}px`}
 				></div>
 				<div
-					class="absolute w-px bg-neutral-950"
+					class="bg-neutral-950 absolute w-px"
 					style:left={`${RULER_LEFT + tickX(0) + guidePreview.x}px`}
 					style:top={`${Math.max(0, RULER_TOP + tickY(0))}px`}
 					style:height={`${boardH}px`}
 				></div>
 				<span
-					class="absolute rounded bg-white px-1 py-px text-[10px] leading-none font-medium text-neutral-950"
+					class="rounded bg-white px-1 font-medium text-neutral-950 absolute py-px text-[10px] leading-none"
 					style:left={`${RULER_LEFT + tickX(0) + guidePreview.x + 10}px`}
 					style:top={`${Math.max(0, RULER_TOP + tickY(0)) + 6}px`}
 				>
@@ -1801,18 +1802,18 @@
 				</span>
 			{:else}
 				<div
-					class="absolute left-0 h-px bg-white"
+					class="left-0 bg-white absolute h-px"
 					style:top={`${RULER_TOP + tickY(0) + guidePreview.y}px`}
 					style:width={`${Math.max(0, RULER_LEFT + tickX(0))}px`}
 				></div>
 				<div
-					class="absolute h-px bg-neutral-950"
+					class="bg-neutral-950 absolute h-px"
 					style:top={`${RULER_TOP + tickY(0) + guidePreview.y}px`}
 					style:left={`${Math.max(0, RULER_LEFT + tickX(0))}px`}
 					style:width={`${boardW}px`}
 				></div>
 				<span
-					class="absolute rounded bg-white px-1 py-px text-[10px] leading-none font-medium text-neutral-950"
+					class="rounded bg-white px-1 font-medium text-neutral-950 absolute py-px text-[10px] leading-none"
 					style:left={`${Math.max(0, RULER_LEFT + tickX(0)) + 6}px`}
 					style:top={`${RULER_TOP + tickY(0) + guidePreview.y + 10}px`}
 				>

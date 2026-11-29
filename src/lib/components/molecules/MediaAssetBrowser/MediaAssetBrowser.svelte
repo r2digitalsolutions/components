@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ct } from '$lib/utils/canvasI18n.js';
 	import FileUploader from '$lib/components/organisms/FileUploader/FileUploader.svelte';
 	import MediaAssetCard from '$lib/components/molecules/MediaAssetCard/MediaAssetCard.svelte';
 	import Button from '$lib/components/atoms/Button/Button.svelte';
@@ -68,15 +69,15 @@
 	}
 
 	function addText() {
-		const asset = createMediaAsset({ kind: 'text' as MediaAssetKind, name: 'Text layer' });
+		const asset = createMediaAsset({ kind: 'text' as MediaAssetKind, name: ct('Text layer') });
 		onadd?.(asset);
 		emit([...assets, asset]);
 	}
 </script>
 
-<div class={['flex h-full min-h-0 flex-col gap-3 p-2', className]}>
+<div class={['min-h-0 gap-3 p-2 flex h-full flex-col', className]}>
 	<FileUploader
-		label="Upload"
+		label={ct('Upload')}
 		{accept}
 		{helperText}
 		layout={uploadLayout}
@@ -88,13 +89,13 @@
 		onchange={handleFiles}
 	/>
 	{#if allowText}
-		<Button variant="secondary" size="sm" onclick={addText}>Add text</Button>
+		<Button variant="secondary" size="sm" onclick={addText}>{ct('Add text')}</Button>
 	{/if}
 	<div class="min-h-0 flex-1 overflow-auto">
 		{#if assets.length === 0}
-			<p class="px-1 py-6 text-center text-xs text-muted">No assets yet</p>
+			<p class="px-1 py-6 text-xs text-muted text-center">{ct('No assets yet')}</p>
 		{:else}
-			<div class="grid grid-cols-2 gap-2">
+			<div class="gap-2 grid grid-cols-2">
 				{#each assets as asset (asset.id)}
 					<MediaAssetCard
 						{asset}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ct } from '$lib/utils/canvasI18n.js';
 	import EditorShell from '$lib/components/organisms/EditorShell/EditorShell.svelte';
 	import MediaAssetBrowser from '$lib/components/molecules/MediaAssetBrowser/MediaAssetBrowser.svelte';
 	import MediaLayerList from '$lib/components/molecules/MediaLayerList/MediaLayerList.svelte';
@@ -39,14 +40,14 @@
 		instagramGridGuides,
 		migrateCanvasDocument,
 		pagesOf,
-		presetIdForSize,
 		projectPage,
 		writePage,
 		type CanvasAlign,
 		type CanvasDocument,
 		type CanvasLayer,
 		type CanvasLayerKind,
-		type CanvasPage
+		type CanvasPage,
+		type CanvasPreset
 	} from '$lib/utils/canvasDocument.js';
 	import {
 		deleteSubtree,
@@ -60,7 +61,9 @@
 		contentPadding,
 		reparentLayer,
 		reorderSiblings,
+		resizeLayersToCanvas,
 		resolveSlotRect,
+		getSubtreeIds,
 		scaleSubtreeAbsolute,
 		shouldAutoSizeChildren,
 		stepAxis,
@@ -137,6 +140,12 @@
 	import Component from '@lucide/svelte/icons/component';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import Tooltip from '$lib/components/atoms/Tooltip/Tooltip.svelte';
+	import Scaling from '@lucide/svelte/icons/scaling';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import AlignHorizontalSpaceAround from '@lucide/svelte/icons/align-horizontal-space-around';
+	import AlignVerticalSpaceAround from '@lucide/svelte/icons/align-vertical-space-around';
+	import ClipboardPaste from '@lucide/svelte/icons/clipboard-paste';
 
 	interface CanvasEditorProps {
 		value?: CanvasDocument;
@@ -158,6 +167,18 @@
 		class?: string;
 		onchange?: (doc: CanvasDocument) => void;
 		onassetschange?: (assets: MediaAsset[]) => void;
+		/** Brand colours: offered first in the colour pickers and as shapes in Elements. */
+		brandColors?: string[];
+		/** Extra fonts (loaded by the host), offered first in the font list. */
+		fonts?: { value: string; label: string }[];
+		/** The host's own elements (stickers, logos…), shown first in Elements. */
+		extraElements?: CanvasElementDef[];
+		/** Sizes in the size menu (the built-in list by default). */
+		presets?: CanvasPreset[];
+		/** The Lienzo / Escritorio / Tablet / Móvil preview switch (wide screens only). */
+		showFrames?: boolean;
+		/** Changing the canvas size also fits the content to it («magic resize»). */
+		resizeContent?: boolean;
 		onexport?: (payload: {
 			format: CanvasExportFormat;
 			document: CanvasDocument;
@@ -180,8 +201,55 @@
 		class: className = '',
 		onchange,
 		onassetschange,
+		brandColors = [],
+		fonts = [],
+		extraElements = [],
+		presets = CANVAS_PRESETS as unknown as CanvasPreset[],
+		showFrames = true,
+		resizeContent = $bindable(true),
 		onexport
 	}: CanvasEditorProps = $props();
+
+	/** Brand colours as shapes in Elements, then the host's own elements. */
+	const panelExtra = $derived<CanvasElementDef[]>([
+		...brandColors.map((color, i): CanvasElementDef => ({
+			id: `brand-${i}`,
+			label: color,
+			kind: 'roundRect',
+			group: 'Brand colors',
+			swatch: color,
+			partial: { name: ct('Brand color'), fill: color, borderRadius: 16, rect: { w: 240, h: 240 } }
+		})),
+		...extraElements
+	]);
+
+	/** Copied layers (with their children) and copied style, inside the editor. */
+	let clipboard = $state<CanvasLayer[] | null>(null);
+	let pasteCount = 0;
+	let styleClipboard = $state<Partial<CanvasLayer> | null>(null);
+	const styleKeys = [
+		'fill',
+		'stroke',
+		'strokeWidth',
+		'fontSize',
+		'fontWeight',
+		'fontFamily',
+		'fontStyle',
+		'textDecoration',
+		'letterSpacing',
+		'lineHeight',
+		'textAlign',
+		'color',
+		'textBackground',
+		'borderRadius',
+		'shadowBlur',
+		'shadowColor',
+		'blur',
+		'brightness',
+		'contrast',
+		'saturate',
+		'opacity'
+	] as const;
 
 	// Ensure v2 document shape and a page list (older files are one sheet).
 	$effect.pre(() => {
@@ -230,9 +298,7 @@
 
 	const designPages = $derived(pagesOf(value));
 	const resolvedPageId = $derived(
-		designPages.some((page) => page.id === activePageId)
-			? activePageId
-			: (designPages[0]?.id ?? '')
+		designPages.some((page) => page.id === activePageId) ? activePageId : (designPages[0]?.id ?? '')
 	);
 	const activePageHist = $derived(pageHistory[resolvedPageId]);
 	const canUndo = $derived(
@@ -269,21 +335,37 @@
 	const menuItems = $derived<MenubarItem[]>([
 		{
 			id: 'file',
-			label: 'Archivo',
+			label: ct('File'),
 			items: [
-				{ id: 'export-png', label: 'Exportar PNG' },
-				{ id: 'export-jpeg', label: 'Exportar JPEG' }
+				{ id: 'export-png', label: ct('Export PNG') },
+				{ id: 'export-jpeg', label: ct('Export JPEG') }
 			]
 		},
 		{
 			id: 'edit',
-			label: 'Edición',
+			label: ct('Edit'),
 			items: [
-				{ id: 'undo', label: 'Deshacer', shortcut: '⌘Z', disabled: !canUndo },
-				{ id: 'redo', label: 'Rehacer', shortcut: '⇧⌘Z', disabled: !canRedo },
+				{ id: 'undo', label: ct('Undo'), shortcut: '⌘Z', disabled: !canUndo },
+				{ id: 'redo', label: ct('Redo'), shortcut: '⇧⌘Z', disabled: !canRedo },
+				{ id: 'cut', label: ct('Cut'), shortcut: '⌘X', disabled: selectedIds.length === 0 },
+				{ id: 'copy', label: ct('Copy'), shortcut: '⌘C', disabled: selectedIds.length === 0 },
+				{ id: 'paste', label: ct('Paste'), shortcut: '⌘V', disabled: !clipboard },
+				{
+					id: 'duplicate',
+					label: ct('Duplicate'),
+					shortcut: '⌘D',
+					disabled: selectedIds.length === 0
+				},
+				{ id: 'select-all', label: ct('Select all'), shortcut: '⌘A' },
+				{ id: 'copy-style', label: ct('Copy style'), disabled: selectedIds.length !== 1 },
+				{
+					id: 'paste-style',
+					label: ct('Paste style'),
+					disabled: !styleClipboard || selectedIds.length === 0
+				},
 				{
 					id: 'delete',
-					label: 'Borrar selección',
+					label: ct('Delete selection'),
 					destructive: true,
 					shortcut: '⌫',
 					disabled: selectedIds.length === 0
@@ -291,16 +373,52 @@
 			]
 		},
 		{
-			id: 'view',
-			label: 'Vista',
+			id: 'arrange',
+			label: ct('Arrange'),
 			items: [
-				{ id: 'grid', label: 'Rejilla', checked: showGrid },
-				{ id: 'snap', label: 'Imán', checked: snap },
-				{ id: 'guides', label: 'Guías', checked: showGuides },
-				{ id: 'panels', label: 'Paneles', checked: showSidebar && showInspector },
-				{ id: 'desktop', label: 'Escritorio' },
-				{ id: 'tablet', label: 'Tablet' },
-				{ id: 'mobile', label: 'Móvil' }
+				{
+					id: 'bring-front',
+					label: ct('Bring to front'),
+					shortcut: '⇧⌘]',
+					disabled: !selectedIds.length
+				},
+				{
+					id: 'forward',
+					label: ct('Bring forward'),
+					shortcut: '⌘]',
+					disabled: !selectedIds.length
+				},
+				{
+					id: 'backward',
+					label: ct('Send backward'),
+					shortcut: '⌘[',
+					disabled: !selectedIds.length
+				},
+				{
+					id: 'send-back',
+					label: ct('Send to back'),
+					shortcut: '⇧⌘[',
+					disabled: !selectedIds.length
+				},
+				{
+					id: 'distribute-h',
+					label: ct('Distribute horizontally'),
+					disabled: selectedIds.length < 3
+				},
+				{ id: 'distribute-v', label: ct('Distribute vertically'), disabled: selectedIds.length < 3 }
+			]
+		},
+		{
+			id: 'view',
+			label: ct('View'),
+			items: [
+				{ id: 'grid', label: ct('Grid'), checked: showGrid },
+				{ id: 'snap', label: ct('Snap'), checked: snap },
+				{ id: 'guides', label: ct('Guides'), checked: showGuides },
+				{ id: 'panels', label: ct('Panels'), checked: showSidebar && showInspector },
+				{ id: 'desktop', label: ct('Desktop') },
+				{ id: 'tablet', label: ct('Tablet') },
+				{ id: 'mobile', label: ct('Mobile') }
 			]
 		}
 	]);
@@ -308,10 +426,12 @@
 	const selectedLayer = $derived(
 		selectedIds.length === 1 ? (stageDoc.layers.find((l) => l.id === selectedIds[0]) ?? null) : null
 	);
-	const zoomLabel = $derived(zoom === 1 ? 'Fit' : `${Math.round(zoom * 100)}%`);
-	const presetValue = $derived(presetIdForSize(value.width, value.height));
+	const zoomLabel = $derived(zoom === 1 ? ct('Fit') : `${Math.round(zoom * 100)}%`);
+	const presetValue = $derived(
+		presets.find((p) => p.width === value.width && p.height === value.height)?.id ?? 'custom'
+	);
 	const presetOptions = $derived([
-		...CANVAS_PRESETS.map((p) => ({ value: p.id, label: p.label })),
+		...presets.map((p) => ({ value: p.id, label: p.label })),
 		...(presetValue === 'custom'
 			? [{ value: 'custom', label: `${value.width}×${value.height}` }]
 			: [])
@@ -320,98 +440,114 @@
 	const wrapItems: DropdownItem[] = [
 		{
 			id: 'group',
-			label: 'Group',
+			label: ct('Group'),
 			icon: Group,
-			description: 'Logical folder — no layout'
+			description: ct('Logical folder — no layout')
 		},
 		{
 			id: 'border',
-			label: 'Border',
-			description: 'Background panel that can clip children'
+			label: ct('Border'),
+			description: ct('Background panel that can clip children')
 		},
 		{
 			id: 'overlay',
-			label: 'Overlay',
-			description: 'Stack children on top of each other'
+			label: ct('Overlay'),
+			description: ct('Stack children on top of each other')
 		},
 		{
 			id: 'canvasPanel',
-			label: 'Canvas Panel',
-			description: 'Absolute-positioned children (UMG canvas)'
+			label: ct('Canvas Panel'),
+			description: ct('Absolute-positioned children (UMG canvas)')
 		},
 		{
 			id: 'hBox',
-			label: 'Horizontal Box',
-			description: 'Lay out children in a row'
+			label: ct('Horizontal Box'),
+			description: ct('Lay out children in a row')
 		},
 		{
 			id: 'vBox',
-			label: 'Vertical Box',
-			description: 'Lay out children in a column'
+			label: ct('Vertical Box'),
+			description: ct('Lay out children in a column')
 		},
 		{
 			id: 'scrollBox',
-			label: 'Scroll Box',
-			description: 'Scrollable container'
+			label: ct('Scroll Box'),
+			description: ct('Scrollable container')
 		},
 		{
 			id: 'wrapBox',
-			label: 'Wrap Box',
-			description: 'Flow children and wrap to next line'
+			label: ct('Wrap Box'),
+			description: ct('Flow children and wrap to next line')
 		},
 		{
 			id: 'uniformGrid',
-			label: 'Uniform Grid',
-			description: 'Fixed columns grid'
+			label: ct('Uniform Grid'),
+			description: ct('Fixed columns grid')
 		},
 		{
 			id: 'sizeBox',
-			label: 'Size Box',
-			description: 'Constrain child size'
+			label: ct('Size Box'),
+			description: ct('Constrain child size')
 		},
 		{ id: 'sep-w', label: '', separator: true },
 		{
 			id: 'widget',
-			label: 'Create Widget',
+			label: ct('Create Widget'),
 			icon: Component,
-			description: 'Reusable User Widget from selection'
+			description: ct('Reusable User Widget from selection')
 		},
 		{ id: 'sep-u', label: '', separator: true },
 		{
 			id: 'detach',
-			label: 'Remove from parent',
-			description: 'Move out of group / wrapper (keep parent)'
+			label: ct('Remove from parent'),
+			description: ct('Move out of group / wrapper (keep parent)')
 		},
 		{
 			id: 'ungroup',
-			label: 'Ungroup / unwrap',
-			description: 'Dissolve selected group and keep children'
+			label: ct('Ungroup / unwrap'),
+			description: ct('Dissolve selected group and keep children')
 		}
 	];
 
 	const alignItems: DropdownItem[] = [
-		{ id: 'left', label: 'Align left', icon: AlignStartVertical },
-		{ id: 'center-h', label: 'Align center', icon: AlignCenterVertical },
-		{ id: 'right', label: 'Align right', icon: AlignEndVertical },
+		{ id: 'left', label: ct('Align left'), icon: AlignStartVertical },
+		{ id: 'center-h', label: ct('Align center'), icon: AlignCenterVertical },
+		{ id: 'right', label: ct('Align right'), icon: AlignEndVertical },
 		{ id: 'sep-a', label: '', separator: true },
-		{ id: 'top', label: 'Align top', icon: AlignStartHorizontal },
-		{ id: 'center-v', label: 'Align middle', icon: AlignCenterHorizontal },
-		{ id: 'bottom', label: 'Align bottom', icon: AlignEndHorizontal },
+		{ id: 'top', label: ct('Align top'), icon: AlignStartHorizontal },
+		{ id: 'center-v', label: ct('Align middle'), icon: AlignCenterHorizontal },
+		{ id: 'bottom', label: ct('Align bottom'), icon: AlignEndHorizontal },
 		{ id: 'sep-b', label: '', separator: true },
-		{ id: 'center', label: 'Center on canvas', icon: AlignCenter },
-		{ id: 'full', label: 'Fill canvas', icon: Maximize2 }
+		{ id: 'center', label: ct('Center on canvas'), icon: AlignCenter },
+		{ id: 'full', label: ct('Fill canvas'), icon: Maximize2 },
+		{ id: 'sep-d', label: '', separator: true },
+		{ id: 'distribute-h', label: ct('Distribute horizontally'), icon: AlignHorizontalSpaceAround },
+		{ id: 'distribute-v', label: ct('Distribute vertically'), icon: AlignVerticalSpaceAround }
 	];
 
 	const selectionAlignDock = alignItems.filter(
 		(item): item is DropdownItem & { icon: typeof AlignStartVertical } =>
-			!item.separator && Boolean(item.icon) && item.id !== 'full'
+			!item.separator &&
+			Boolean(item.icon) &&
+			item.id !== 'full' &&
+			!item.id.startsWith('distribute')
 	);
 
 	const exportItems: DropdownItem[] = [
-		{ id: 'png', label: 'PNG image', icon: ImageIcon, description: 'Lossless · transparent ok' },
-		{ id: 'jpeg', label: 'JPEG image', icon: FileImage, description: 'Smaller file size' },
+		{
+			id: 'png',
+			label: ct('PNG image'),
+			icon: ImageIcon,
+			description: ct('Lossless · transparent ok')
+		},
+		{ id: 'jpeg', label: ct('JPEG image'), icon: FileImage, description: ct('Smaller file size') },
 		{ id: 'sep-e', label: '', separator: true },
-		{ id: 'json', label: 'JSON document', icon: FileJson, description: 'Editable project data' }
+		{
+			id: 'json',
+			label: ct('JSON document'),
+			icon: FileJson,
+			description: ct('Editable project data')
+		}
 	];
 
 	const ctxItems = $derived.by((): ContextMenuItem[] => {
@@ -425,81 +561,88 @@
 			return !!l && (l.kind === 'group' || isContainerKind(l.kind));
 		});
 		return [
-			{ id: 'duplicate', label: 'Duplicate', shortcut: '⌘D' },
-			{ id: 'bring-front', label: 'Bring to front' },
-			{ id: 'send-back', label: 'Send to back' },
+			{ id: 'duplicate', label: ct('Duplicate'), shortcut: '⌘D' },
+			{ id: 'copy', label: ct('Copy'), shortcut: '⌘C' },
+			{ id: 'paste', label: ct('Paste'), shortcut: '⌘V', disabled: !clipboard },
+			{ id: 'copy-style', label: ct('Copy style') },
+			{ id: 'paste-style', label: ct('Paste style'), disabled: !styleClipboard },
+			{ id: 'sep-order', label: '', separator: true },
+			{ id: 'bring-front', label: ct('Bring to front'), shortcut: '⇧⌘]' },
+			{ id: 'forward', label: ct('Bring forward'), shortcut: '⌘]' },
+			{ id: 'backward', label: ct('Send backward'), shortcut: '⌘[' },
+			{ id: 'send-back', label: ct('Send to back'), shortcut: '⇧⌘[' },
 			{ id: 'sep-wrap', label: '', separator: true },
-			{ id: 'hdr-wrap', label: 'Add parent', header: true },
+			{ id: 'hdr-wrap', label: ct('Add parent'), header: true },
 			{
 				id: 'group',
-				label: 'Group',
+				label: ct('Group'),
 				shortcut: '⌘G',
-				description: 'Logical folder — no layout'
+				description: ct('Logical folder — no layout')
 			},
 			{
 				id: 'wrap-border',
-				label: 'Border',
-				description: 'Background panel that can clip children'
+				label: ct('Border'),
+				description: ct('Background panel that can clip children')
 			},
 			{
 				id: 'wrap-overlay',
-				label: 'Overlay',
-				description: 'Stack children on top of each other'
+				label: ct('Overlay'),
+				description: ct('Stack children on top of each other')
 			},
 			{
 				id: 'wrap-canvasPanel',
-				label: 'Canvas Panel',
-				description: 'Absolute-positioned children'
+				label: ct('Canvas Panel'),
+				description: ct('Absolute-positioned children')
 			},
 			{
 				id: 'wrap-hBox',
-				label: 'Horizontal Box',
-				description: 'Lay out children in a row'
+				label: ct('Horizontal Box'),
+				description: ct('Lay out children in a row')
 			},
 			{
 				id: 'wrap-vBox',
-				label: 'Vertical Box',
-				description: 'Lay out children in a column'
+				label: ct('Vertical Box'),
+				description: ct('Lay out children in a column')
 			},
 			{
 				id: 'wrap-scrollBox',
-				label: 'Scroll Box',
-				description: 'Scrollable container'
+				label: ct('Scroll Box'),
+				description: ct('Scrollable container')
 			},
 			{
 				id: 'wrap-wrapBox',
-				label: 'Wrap Box',
-				description: 'Flow children and wrap lines'
+				label: ct('Wrap Box'),
+				description: ct('Flow children and wrap lines')
 			},
 			{
 				id: 'wrap-uniformGrid',
-				label: 'Uniform Grid',
-				description: 'Fixed columns grid'
+				label: ct('Uniform Grid'),
+				description: ct('Fixed columns grid')
 			},
 			{
 				id: 'create-widget',
-				label: 'Create Widget',
-				description: 'Reusable User Widget from selection'
+				label: ct('Create Widget'),
+				description: ct('Reusable User Widget from selection')
 			},
 			{ id: 'sep-detach', label: '', separator: true },
 			{
 				id: 'detach',
-				label: 'Remove from parent',
+				label: ct('Remove from parent'),
 				disabled: !hasParent,
-				description: 'Move out of group / wrapper'
+				description: ct('Move out of group / wrapper')
 			},
 			{
 				id: 'ungroup',
-				label: 'Ungroup / unwrap',
+				label: ct('Ungroup / unwrap'),
 				shortcut: '⇧⌘G',
 				disabled: !canUngroup,
-				description: 'Dissolve selected container'
+				description: ct('Dissolve selected container')
 			},
 			{ id: 'sep1', label: '', separator: true },
-			{ id: 'lock', label: 'Lock / Unlock' },
-			{ id: 'hide', label: 'Hide' },
+			{ id: 'lock', label: ct('Lock / Unlock') },
+			{ id: 'hide', label: ct('Hide') },
 			{ id: 'sep2', label: '', separator: true },
-			{ id: 'delete', label: 'Delete', destructive: true, shortcut: '⌫' }
+			{ id: 'delete', label: ct('Delete'), destructive: true, shortcut: '⌫' }
 		];
 	});
 
@@ -928,7 +1071,7 @@
 
 	function applyPreset(id: string) {
 		if (editingWidgetId) return;
-		const preset = CANVAS_PRESETS.find((p) => p.id === id);
+		const preset = presets.find((p) => p.id === id);
 		if (!preset) return;
 		if (id === INSTAGRAM_GRID_PRESET_ID) {
 			emit({
@@ -941,11 +1084,182 @@
 			zoom = 0.25;
 			return;
 		}
-		emit({ ...value, width: preset.width, height: preset.height });
+		resizeTo(preset.width, preset.height);
 		zoom = 1;
 	}
 
-	function alignSelected(align: CanvasAlign) {
+	/** New canvas size; with `resizeContent`, every sheet's layers are fitted to it. */
+	function resizeTo(width: number, height: number) {
+		if (!resizeContent || (width === value.width && height === value.height)) {
+			emit({ ...value, width, height });
+			return;
+		}
+		const from = { width: value.width, height: value.height };
+		const to = { width, height };
+		const pages = pagesOf(value).map((page) =>
+			page.id === resolvedPageId
+				? page
+				: { ...page, layers: resizeLayersToCanvas(page.layers, from, to) }
+		);
+		emit({
+			...value,
+			pages,
+			width,
+			height,
+			layers: resizeLayersToCanvas(value.layers, from, to),
+			guides: (value.guides ?? []).map((g) => ({
+				...g,
+				position: Math.round(
+					(g.position / (g.orientation === 'vertical' ? from.width : from.height)) *
+						(g.orientation === 'vertical' ? width : height)
+				)
+			}))
+		});
+	}
+
+	/**
+	 * The selected layers and everything inside them, ready to paste: the top ones are moved to
+	 * the root with their position on the canvas.
+	 */
+	function selectionSubtree(ids = selectedIds): CanvasLayer[] {
+		const wanted = new Set<string>();
+		for (const id of ids) for (const sub of getSubtreeIds(stageDoc.layers, id)) wanted.add(sub);
+		const absMap = computeAbsoluteRects(stageDoc.layers, {
+			width: stageDoc.width,
+			height: stageDoc.height
+		});
+		const picked = stageDoc.layers.filter((l) => wanted.has(l.id));
+		return JSON.parse(
+			JSON.stringify(
+				picked.map((l) => {
+					if (l.parentId && wanted.has(l.parentId)) return l;
+					const rect = absMap.get(l.id) ?? l.rect;
+					return { ...l, parentId: null, rect, slot: defaultSlotFromRect(rect) };
+				})
+			)
+		);
+	}
+
+	function copySelected() {
+		if (!selectedIds.length) return;
+		clipboard = selectionSubtree();
+		pasteCount = 0;
+		toast.success(ct('Copied'));
+	}
+
+	function cutSelected() {
+		if (!selectedIds.length) return;
+		clipboard = selectionSubtree();
+		pasteCount = 0;
+		deleteSelected();
+	}
+
+	function pasteClipboard() {
+		if (!clipboard?.length) return;
+		pasteCount += 1;
+		const offset = 24 * pasteCount;
+		const z = stageDoc.layers.length;
+		const placed = cloneCanvasLayers(clipboard).map((l, i) => {
+			if (l.parentId) return l;
+			const rect = { ...l.rect, x: l.rect.x + offset, y: l.rect.y + offset };
+			return { ...l, zIndex: z + i, rect, slot: defaultSlotFromRect(rect) };
+		});
+		emitStageLayers([...stageDoc.layers, ...placed]);
+		selectedIds = placed.filter((l) => !l.parentId).map((l) => l.id);
+	}
+
+	function copyStyle() {
+		const layer = stageDoc.layers.find((l) => l.id === selectedIds[0]);
+		if (!layer) return;
+		const style: Record<string, unknown> = {};
+		for (const key of styleKeys) if (layer[key] !== undefined) style[key] = layer[key];
+		styleClipboard = style as Partial<CanvasLayer>;
+		toast.success(ct('Copied'));
+	}
+
+	function pasteStyle() {
+		if (!styleClipboard || !selectedIds.length) return;
+		const set = new Set(selectedIds);
+		const style = styleClipboard;
+		emitStageLayers(
+			stageDoc.layers.map((l) => {
+				if (!set.has(l.id)) return l;
+				const isText = l.kind === 'text' || l.kind === 'sticky';
+				const next: Record<string, unknown> = { ...l };
+				for (const [key, v] of Object.entries(style)) {
+					const textOnly =
+						key.startsWith('font') ||
+						key.startsWith('text') ||
+						key === 'letterSpacing' ||
+						key === 'lineHeight' ||
+						key === 'color';
+					if (textOnly && !isText) continue;
+					next[key] = v;
+				}
+				return next as unknown as CanvasLayer;
+			})
+		);
+	}
+
+	/** Moves the selection one step up (+1) or down (-1) among its siblings. */
+	function stepOrder(direction: 1 | -1) {
+		const set = new Set(selectedIds);
+		let layers = stageDoc.layers;
+		const parents = new Set(
+			stageDoc.layers.filter((l) => set.has(l.id)).map((l) => l.parentId ?? null)
+		);
+		for (const pid of parents) {
+			const order = layers
+				.filter((l) => (l.parentId ?? null) === pid)
+				.sort((a, b) => a.zIndex - b.zIndex)
+				.map((l) => l.id);
+			const idx = direction === 1 ? [...order.keys()].reverse() : [...order.keys()];
+			for (const i of idx) {
+				const j = i + direction;
+				if (!set.has(order[i]) || j < 0 || j >= order.length || set.has(order[j])) continue;
+				[order[i], order[j]] = [order[j], order[i]];
+			}
+			layers = reorderSiblings(layers, pid, order);
+		}
+		emitStageLayers(layers);
+	}
+
+	/** Even space between three or more layers (by their outer edges), keeping the first and last. */
+	function distributeSelected(axis: 'x' | 'y') {
+		const rootSize = { width: stageDoc.width, height: stageDoc.height };
+		const absMap = computeAbsoluteRects(stageDoc.layers, rootSize);
+		const set = new Set(selectedIds);
+		const items = stageDoc.layers
+			.filter(
+				(l) => set.has(l.id) && !getAncestors(stageDoc.layers, l.id).some((a) => set.has(a.id))
+			)
+			.filter((l) => !isEffectivelyLocked(stageDoc.layers, l.id))
+			.map((l) => ({ l, r: absMap.get(l.id) ?? l.rect }));
+		if (items.length < 3) return;
+		const pos = (r: { x: number; y: number }) => (axis === 'x' ? r.x : r.y);
+		const len = (r: { w: number; h: number }) => (axis === 'x' ? r.w : r.h);
+		items.sort((a, b) => pos(a.r) - pos(b.r));
+		const start = pos(items[0].r);
+		const end = Math.max(...items.map((it) => pos(it.r) + len(it.r)));
+		const total = items.reduce((sum, it) => sum + len(it.r), 0);
+		const gap = (end - start - total) / (items.length - 1);
+		let cursor = start;
+		let layers = stageDoc.layers;
+		for (const it of items) {
+			const target = { ...it.r, [axis]: Math.round(cursor) };
+			cursor += len(it.r) + gap;
+			const current = computeAbsoluteRects(layers, rootSize).get(it.l.id) ?? it.r;
+			if (Math.abs(pos(current) - pos(target)) < 0.5) continue;
+			layers = scaleSubtreeAbsolute(layers, it.l.id, current, target, rootSize);
+		}
+		emitStageLayers(layers);
+	}
+
+	function alignSelected(align: CanvasAlign | 'distribute-h' | 'distribute-v') {
+		if (align === 'distribute-h' || align === 'distribute-v') {
+			distributeSelected(align === 'distribute-h' ? 'x' : 'y');
+			return;
+		}
 		if (!selectedIds.length) return;
 		const set = new Set(selectedIds);
 		const absMap = computeAbsoluteRects(stageDoc.layers, {
@@ -1040,7 +1354,7 @@
 
 	function wrapSelected(kind: CanvasLayerKind, ids = selectedIds) {
 		if (!ids.length) {
-			toast.warning('Select one or more layers to wrap');
+			toast.warning(ct('Select one or more layers to wrap'));
 			return;
 		}
 		const result = wrapSelection(
@@ -1049,7 +1363,7 @@
 			kind
 		);
 		if (!result) {
-			toast.warning('Could not wrap selection');
+			toast.warning(ct('Could not wrap selection'));
 			return;
 		}
 		emitStageLayers(result.doc.layers);
@@ -1090,17 +1404,17 @@
 	function createWidgetSelected() {
 		if (editingWidgetId) return;
 		if (!selectedIds.length) {
-			toast.warning('Select one or more layers to create a widget');
+			toast.warning(ct('Select one or more layers to create a widget'));
 			return;
 		}
 		const result = createWidgetFromSelection(value, selectedIds, 'Widget');
 		if (!result) {
-			toast.warning('Create Widget failed', 'Layers must share the same parent');
+			toast.warning(ct('Create Widget failed'), ct('Layers must share the same parent'));
 			return;
 		}
 		emit(result.doc);
 		selectedIds = [result.instanceId];
-		toast.success('Widget created');
+		toast.success(ct('Widget created'));
 	}
 
 	function handleWrapMenu(id: string) {
@@ -1116,6 +1430,12 @@
 		const focusIds = targetId && !selectedIds.includes(targetId) ? [targetId] : selectedIds;
 		if (targetId && !selectedIds.includes(targetId)) selectedIds = [targetId];
 		if (id === 'duplicate') duplicateSelected();
+		else if (id === 'copy') copySelected();
+		else if (id === 'paste') pasteClipboard();
+		else if (id === 'copy-style') copyStyle();
+		else if (id === 'paste-style') pasteStyle();
+		else if (id === 'forward') stepOrder(1);
+		else if (id === 'backward') stepOrder(-1);
 		else if (id === 'delete') deleteSelected();
 		else if (id === 'bring-front') bringFront();
 		else if (id === 'send-back') sendBack();
@@ -1148,6 +1468,8 @@
 			selectedIds = [];
 		} else if (id === 'front') bringFront();
 		else if (id === 'back') sendBack();
+		else if (id === 'distribute-h') distributeSelected('x');
+		else if (id === 'distribute-v') distributeSelected('y');
 		else if (id === 'group') groupSelected();
 		else if (id === 'detach') detachSelected();
 		else if (id === 'ungroup') ungroupSelected();
@@ -1232,6 +1554,34 @@
 			if (!selectedIds.length) return;
 			e.preventDefault();
 			deleteSelected();
+		}
+		if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'c') {
+			if (window.getSelection()?.toString()) return;
+			e.preventDefault();
+			copySelected();
+			return;
+		}
+		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'x') {
+			e.preventDefault();
+			cutSelected();
+			return;
+		}
+		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v' && clipboard?.length) {
+			e.preventDefault();
+			pasteClipboard();
+			return;
+		}
+		if ((e.metaKey || e.ctrlKey) && (e.key === ']' || e.key === '}')) {
+			e.preventDefault();
+			if (e.shiftKey) bringFront();
+			else stepOrder(1);
+			return;
+		}
+		if ((e.metaKey || e.ctrlKey) && (e.key === '[' || e.key === '{')) {
+			e.preventDefault();
+			if (e.shiftKey) sendBack();
+			else stepOrder(-1);
+			return;
 		}
 		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
 			e.preventDefault();
@@ -1359,7 +1709,7 @@
 	function renameWidget(definitionId: string) {
 		const def = (value.widgets ?? []).find((w) => w.id === definitionId);
 		if (!def) return;
-		const name = window.prompt('Widget name', def.name);
+		const name = window.prompt(ct('Widget name'), def.name);
 		if (name == null) return;
 		emit(renameWidgetDefinition(value, definitionId, name));
 	}
@@ -1368,7 +1718,7 @@
 		const result = duplicateWidgetDefinition(value, definitionId);
 		if (!result) return;
 		emit(result.doc);
-		toast.success('Widget duplicated');
+		toast.success(ct('Widget duplicated'));
 	}
 
 	function commitText(id: string, text: string) {
@@ -1384,6 +1734,20 @@
 		else if (id === 'undo') undo();
 		else if (id === 'redo') redo();
 		else if (id === 'delete') deleteSelected();
+		else if (id === 'cut') cutSelected();
+		else if (id === 'copy') copySelected();
+		else if (id === 'paste') pasteClipboard();
+		else if (id === 'duplicate') duplicateSelected();
+		else if (id === 'copy-style') copyStyle();
+		else if (id === 'paste-style') pasteStyle();
+		else if (id === 'select-all')
+			selectedIds = stageDoc.layers.filter((l) => (l.parentId ?? null) === null).map((l) => l.id);
+		else if (id === 'bring-front') bringFront();
+		else if (id === 'forward') stepOrder(1);
+		else if (id === 'backward') stepOrder(-1);
+		else if (id === 'send-back') sendBack();
+		else if (id === 'distribute-h') distributeSelected('x');
+		else if (id === 'distribute-v') distributeSelected('y');
 		else if (id === 'grid' && checked !== undefined) showGrid = checked;
 		else if (id === 'snap' && checked !== undefined) snap = checked;
 		else if (id === 'guides' && checked !== undefined) showGuides = checked;
@@ -1440,15 +1804,15 @@
 					}}
 				>
 					<ChevronLeft class="h-3.5 w-3.5" />
-					Scene
+					{ct('Scene')}
 				</button>
 				<span class="text-muted">/</span>
 				<span class="text-sm font-semibold text-primary truncate">{editingWidget.name}</span>
 			{:else}
-				<span class="text-sm font-semibold text-primary sm:inline hidden">Canvas</span>
+				<span class="text-sm font-semibold text-primary sm:inline hidden">{ct('Canvas')}</span>
 				<Select
 					size="sm"
-					class="min-w-72"
+					class="min-w-52"
 					listboxMinWidth={320}
 					options={presetOptions}
 					value={presetValue}
@@ -1456,41 +1820,56 @@
 						if (id !== 'custom') applyPreset(id);
 					}}
 				/>
+				<Tooltip
+					content={resizeContent
+						? ct('Resize content to the new size')
+						: ct('Keep content in place')}
+				>
+					<IconButton
+						label={ct('Resize content')}
+						size="sm"
+						aria-pressed={resizeContent}
+						onclick={() => (resizeContent = !resizeContent)}
+						class={resizeContent ? toolOn : undefined}
+					>
+						<Scaling class="h-3.5 w-3.5" />
+					</IconButton>
+				</Tooltip>
 			{/if}
 		</div>
 
 		<div class="h-5 bg-border sm:block hidden w-px"></div>
 
 		<div class="rounded-lg border-border bg-surface p-0.5 flex items-center border">
-			<IconButton label="Zoom out" size="sm" onclick={() => setZoom(zoom - 0.1)}>
+			<IconButton label={ct('Zoom out')} size="sm" onclick={() => setZoom(zoom - 0.1)}>
 				<ZoomOut class="h-3.5 w-3.5" />
 			</IconButton>
 			<button
 				type="button"
 				class="min-w-11 rounded-md px-1 py-1 font-mono text-secondary hover:bg-surface-overlay text-[11px] tabular-nums"
 				onclick={() => setZoom(1)}
-				title="Fit to view"
+				title={ct('Fit to view')}
 			>
 				{zoomLabel}
 			</button>
-			<IconButton label="Zoom in" size="sm" onclick={() => setZoom(zoom + 0.1)}>
+			<IconButton label={ct('Zoom in')} size="sm" onclick={() => setZoom(zoom + 0.1)}>
 				<ZoomIn class="h-3.5 w-3.5" />
 			</IconButton>
 		</div>
 
 		<div class="rounded-lg border-border bg-surface p-0.5 flex items-center border">
-			<IconButton label="Undo" size="sm" disabled={!canUndo} onclick={undo}>
+			<IconButton label={ct('Undo')} size="sm" disabled={!canUndo} onclick={undo}>
 				<Undo2 class="h-3.5 w-3.5" />
 			</IconButton>
-			<IconButton label="Redo" size="sm" disabled={!canRedo} onclick={redo}>
+			<IconButton label={ct('Redo')} size="sm" disabled={!canRedo} onclick={redo}>
 				<Redo2 class="h-3.5 w-3.5" />
 			</IconButton>
 		</div>
 
 		<div class="rounded-lg border-border bg-surface p-0.5 flex items-center border">
-			<Tooltip content="Toggle grid">
+			<Tooltip content={ct('Toggle grid')}>
 				<IconButton
-					label="Toggle grid"
+					label={ct('Toggle grid')}
 					size="sm"
 					aria-pressed={showGrid}
 					onclick={(e) => {
@@ -1503,20 +1882,18 @@
 				</IconButton>
 			</Tooltip>
 			{#if showGrid}
-				<select
-					class="h-8 min-w-0 rounded-md px-1 font-mono text-secondary hover:bg-surface-overlay focus-visible:bg-surface-overlay shrink-0 border-0 bg-transparent text-[11px] tabular-nums outline-none"
-					aria-label="Grid cell size"
+				<Select
+					size="sm"
+					class="w-20"
+					listboxMinWidth={96}
+					options={gridSizeOptions}
 					value={String(cellSize)}
-					onchange={(e) => (cellSize = Number(e.currentTarget.value))}
-				>
-					{#each gridSizeOptions as opt (opt.value)}
-						<option value={opt.value}>{opt.label}</option>
-					{/each}
-				</select>
+					onchange={(v) => (cellSize = Number(v))}
+				/>
 			{/if}
-			<Tooltip content="Snap to grid & guides">
+			<Tooltip content={ct('Snap to grid & guides')}>
 				<IconButton
-					label="Toggle snap"
+					label={ct('Toggle snap')}
 					size="sm"
 					aria-pressed={snap}
 					onclick={(e) => {
@@ -1533,9 +1910,9 @@
 		<div class="h-5 bg-border sm:block hidden w-px"></div>
 
 		<div class="gap-0.5 flex items-center">
-			<Tooltip content={drawMode ? 'Exit pen tool (Esc)' : 'Pen — draw path / shape'}>
+			<Tooltip content={drawMode ? ct('Exit pen tool (Esc)') : ct('Pen — draw path / shape')}>
 				<IconButton
-					label="Pen tool"
+					label={ct('Pen tool')}
 					size="sm"
 					onclick={() => (drawMode = !drawMode)}
 					class={drawMode ? toolOn : undefined}
@@ -1548,9 +1925,9 @@
 		<div class="h-5 bg-border sm:block hidden w-px"></div>
 
 		<div class="gap-0.5 flex items-center">
-			<Tooltip content={showGuides ? 'Hide guides' : 'Show guides'}>
+			<Tooltip content={showGuides ? ct('Hide guides') : ct('Show guides')}>
 				<IconButton
-					label="Toggle guides"
+					label={ct('Toggle guides')}
 					size="sm"
 					onclick={() => (showGuides = !showGuides)}
 					class={showGuides ? toolOn : undefined}
@@ -1558,19 +1935,23 @@
 					<Eye class="h-3.5 w-3.5" />
 				</IconButton>
 			</Tooltip>
-			<Tooltip content="Add vertical guide">
-				<IconButton label="Add vertical guide" size="sm" onclick={() => addGuide('vertical')}>
+			<Tooltip content={ct('Add vertical guide')}>
+				<IconButton label={ct('Add vertical guide')} size="sm" onclick={() => addGuide('vertical')}>
 					<SeparatorVertical class="h-3.5 w-3.5" />
 				</IconButton>
 			</Tooltip>
-			<Tooltip content="Add horizontal guide">
-				<IconButton label="Add horizontal guide" size="sm" onclick={() => addGuide('horizontal')}>
+			<Tooltip content={ct('Add horizontal guide')}>
+				<IconButton
+					label={ct('Add horizontal guide')}
+					size="sm"
+					onclick={() => addGuide('horizontal')}
+				>
 					<SeparatorHorizontal class="h-3.5 w-3.5" />
 				</IconButton>
 			</Tooltip>
-			<Tooltip content={value.guidesLocked ? 'Unlock guides' : 'Lock guides'}>
+			<Tooltip content={value.guidesLocked ? ct('Unlock guides') : ct('Lock guides')}>
 				<IconButton
-					label={value.guidesLocked ? 'Unlock guides' : 'Lock guides'}
+					label={value.guidesLocked ? ct('Unlock guides') : ct('Lock guides')}
 					size="sm"
 					onclick={toggleGuidesLocked}
 					class={value.guidesLocked ? toolOn : undefined}
@@ -1590,28 +1971,28 @@
 				<DropdownMenu
 					size="sm"
 					align="start"
-					label="Align"
+					label={ct('Align')}
 					items={alignItems}
-					onselect={(id) => alignSelected(id as CanvasAlign)}
+					onselect={(id) => alignSelected(id as CanvasAlign | 'distribute-h' | 'distribute-v')}
 				>
 					{#snippet trigger()}
 						<span class="gap-1.5 text-xs font-medium text-secondary inline-flex items-center">
 							<AlignHorizontalJustifyCenter class="h-3.5 w-3.5" />
-							Align
+							{ct('Align')}
 						</span>
 					{/snippet}
 				</DropdownMenu>
 				<DropdownMenu
 					size="sm"
 					align="start"
-					label="Group"
+					label={ct('Group')}
 					items={wrapItems}
 					onselect={handleWrapMenu}
 				>
 					{#snippet trigger()}
 						<span class="gap-1.5 text-xs font-medium text-secondary inline-flex items-center">
 							<Group class="h-3.5 w-3.5" />
-							Group
+							{ct('Group')}
 						</span>
 					{/snippet}
 				</DropdownMenu>
@@ -1619,16 +2000,21 @@
 		{/if}
 
 		<div
-			class="pointer-events-none absolute inset-y-0 left-1/2 flex -translate-x-1/2 items-center"
+			class={[
+				'inset-y-0 pointer-events-none absolute left-1/2 -translate-x-1/2 items-center',
+				showFrames ? 'hidden min-[1700px]:flex' : 'hidden'
+			]}
 		>
 			<div
-				class="border-border bg-neutral-50 p-0.5 dark:bg-neutral-800 pointer-events-auto flex items-center rounded-lg border"
+				class="border-border bg-neutral-50 p-0.5 dark:bg-neutral-800 rounded-lg pointer-events-auto flex items-center border"
 			>
 				<button
 					type="button"
 					class={[
 						'rounded-md px-2.5 py-1 text-xs font-medium',
-						stageFrame === 'edit' ? toolOn : 'text-neutral-600 hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:bg-neutral-700 dark:hover:text-neutral-50'
+						stageFrame === 'edit'
+							? toolOn
+							: 'text-neutral-600 hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:bg-neutral-700 dark:hover:text-neutral-50'
 					]}
 					aria-pressed={stageFrame === 'edit'}
 					onclick={() => (stageFrame = 'edit')}
@@ -1682,7 +2068,7 @@
 
 		<div class="gap-1 ml-auto flex items-center">
 			<IconButton
-				label="Toggle sidebar"
+				label={ct('Toggle sidebar')}
 				size="sm"
 				onclick={() => (showSidebar = !showSidebar)}
 				class={!showSidebar ? 'text-muted' : undefined}
@@ -1690,7 +2076,7 @@
 				<PanelLeft class="h-3.5 w-3.5" />
 			</IconButton>
 			<IconButton
-				label="Toggle inspector"
+				label={ct('Toggle inspector')}
 				size="sm"
 				onclick={() => (showInspector = !showInspector)}
 				class={!showInspector ? 'text-muted' : undefined}
@@ -1701,7 +2087,7 @@
 			<DropdownMenu
 				size="sm"
 				align="end"
-				label="Export"
+				label={ct('Export')}
 				items={exportItems}
 				disabled={exporting}
 				onselect={(id) => handleExport(id as CanvasExportFormat)}
@@ -1709,7 +2095,7 @@
 				{#snippet trigger()}
 					<span class="gap-1.5 px-1 text-xs font-medium inline-flex items-center">
 						<Download class="h-3.5 w-3.5" />
-						{exporting ? 'Exporting…' : 'Export'}
+						{exporting ? ct('Exporting…') : ct('Export')}
 					</span>
 				{/snippet}
 			</DropdownMenu>
@@ -1718,9 +2104,9 @@
 
 	<div class="min-h-0 relative flex-1">
 		<EditorShell
-			sidebarTitle="Assets"
-			inspectorTitle="Inspector"
-			workspaceTitle="Artboard"
+			sidebarTitle={ct('Assets')}
+			inspectorTitle={ct('Inspector')}
+			workspaceTitle={ct('Artboard')}
 			showBottom={false}
 			{showSidebar}
 			{showInspector}
@@ -1761,7 +2147,7 @@
 									]}
 									onclick={() => (sidebarTab = 'elements')}
 								>
-									Elements
+									{ct('Elements')}
 								</button>
 								<button
 									type="button"
@@ -1773,7 +2159,7 @@
 									]}
 									onclick={() => (sidebarTab = 'widgets')}
 								>
-									Widgets
+									{ct('Widgets')}
 								</button>
 								<button
 									type="button"
@@ -1785,16 +2171,16 @@
 									]}
 									onclick={() => (sidebarTab = 'uploads')}
 								>
-									Uploads
+									{ct('Uploads')}
 								</button>
 							</div>
 							<div class="min-h-0 flex-1 overflow-auto">
 								{#if sidebarTab === 'elements'}
-									<CanvasElementsPanel onadd={addElement} />
+									<CanvasElementsPanel extra={panelExtra} onadd={addElement} />
 								{:else if sidebarTab === 'widgets'}
 									<div class="gap-2 p-3 flex flex-col">
 										<p class="text-muted text-[11px]">
-											Click to place · pencil to edit · dblclick name to rename
+											{ct('Click to place · pencil to edit · dblclick name to rename')}
 										</p>
 										<label class="gap-2 text-secondary flex items-center text-[11px]">
 											<input
@@ -1802,7 +2188,7 @@
 												class="rounded border-border"
 												bind:checked={syncInstanceSizes}
 											/>
-											Match instance size when blueprint size changes
+											{ct('Match instance size when blueprint size changes')}
 										</label>
 										{#each value.widgets ?? [] as w (w.id)}
 											<div
@@ -1816,7 +2202,7 @@
 												<button
 													type="button"
 													class="min-w-0 gap-2 rounded-md px-1.5 py-1.5 hover:bg-surface-overlay flex flex-1 items-center text-left"
-													title="Place instance on canvas"
+													title={ct('Place instance on canvas')}
 													onclick={() => {
 														if (editingWidgetId) {
 															enterWidgetEdit(w.id);
@@ -1837,7 +2223,7 @@
 													<span class="text-muted shrink-0 text-[10px]">{w.width}×{w.height}</span>
 												</button>
 												<IconButton
-													label="Rename widget"
+													label={ct('Rename widget')}
 													size="xs"
 													onclick={(e) => {
 														e.stopPropagation();
@@ -1847,7 +2233,7 @@
 													<TextCursorInput class="h-3.5 w-3.5" />
 												</IconButton>
 												<IconButton
-													label="Edit widget"
+													label={ct('Edit widget')}
 													size="xs"
 													onclick={(e) => {
 														e.stopPropagation();
@@ -1857,7 +2243,7 @@
 													<Pencil class="h-3.5 w-3.5" />
 												</IconButton>
 												<IconButton
-													label="Duplicate widget"
+													label={ct('Duplicate widget')}
 													size="xs"
 													onclick={(e) => {
 														e.stopPropagation();
@@ -1867,7 +2253,7 @@
 													<CopyPlus class="h-3.5 w-3.5" />
 												</IconButton>
 												<IconButton
-													label="Delete widget"
+													label={ct('Delete widget')}
 													size="xs"
 													onclick={(e) => {
 														e.stopPropagation();
@@ -1888,7 +2274,7 @@
 										bind:assets
 										selectedId={null}
 										accept="image/*,video/*"
-										helperText="Images or video"
+										helperText={ct('Images or video')}
 										allowText={false}
 										{onassetschange}
 										onselect={(id) => {
@@ -1901,7 +2287,7 @@
 						</div>
 					{/snippet}
 					{#snippet end()}
-						<Panel title="Layers" collapsible={false} class="h-full border-0 shadow-none">
+						<Panel title={ct('Layers')} collapsible={false} class="h-full border-0 shadow-none">
 							<MediaLayerList
 								layers={stageDoc.layers.map((l) => {
 									if (l.kind !== 'widget' || !l.definitionId) return l;
@@ -1944,90 +2330,92 @@
 			{/snippet}
 
 			{#snippet workspace()}
-				<div class="flex h-full min-h-0 flex-col">
-					<div class="relative min-h-0 flex-1">
-					<MediaStage
-						document={stageDoc}
-						{selectedIds}
-						{zoom}
-						{showGrid}
-						{showGuides}
-						{snap}
-						{cellSize}
-						{drawMode}
-						preview={stageFrame}
-						expandWidgets={!editingWidget}
-						onselect={(ids) => {
-							if (editingTextId && !ids.includes(editingTextId)) {
-								(document.activeElement as HTMLElement | null)?.blur?.();
-								editingTextId = null;
-							}
-							selectedIds = ids;
-						}}
-						onzoom={setZoom}
-						onlayerchange={patchLayer}
-						ondocumentchange={(doc) => {
-							if (editingWidget) {
-								emitStageLayers(doc.layers, {
-									width: doc.width,
-									height: doc.height,
-									background: doc.background
+				<div class="min-h-0 flex h-full flex-col">
+					<div class="min-h-0 relative flex-1">
+						<MediaStage
+							document={stageDoc}
+							{selectedIds}
+							{zoom}
+							{showGrid}
+							{showGuides}
+							{snap}
+							{cellSize}
+							{drawMode}
+							preview={stageFrame}
+							expandWidgets={!editingWidget}
+							onselect={(ids) => {
+								if (editingTextId && !ids.includes(editingTextId)) {
+									(document.activeElement as HTMLElement | null)?.blur?.();
+									editingTextId = null;
+								}
+								selectedIds = ids;
+							}}
+							onzoom={setZoom}
+							onlayerchange={patchLayer}
+							ondocumentchange={(doc) => {
+								if (editingWidget) {
+									emitStageLayers(doc.layers, {
+										width: doc.width,
+										height: doc.height,
+										background: doc.background
+									});
+								} else {
+									emit(doc);
+									if ((doc.guides?.length ?? 0) > 0) showGuides = true;
+								}
+							}}
+							oncontextlayer={({ id, x, y }) => {
+								ctxLayerId = id;
+								ctxAnchor = { x, y };
+								ctxOpen = true;
+							}}
+							ondropelement={({ def, x, y }) => addElement(def, { x, y })}
+							ondrawcomplete={({ points, closed }) => {
+								const layer = createPathFromDocPoints(points, {
+									closed,
+									zIndex: stageDoc.layers.length
 								});
-							} else {
-								emit(doc);
-								if ((doc.guides?.length ?? 0) > 0) showGuides = true;
-							}
-						}}
-						oncontextlayer={({ id, x, y }) => {
-							ctxLayerId = id;
-							ctxAnchor = { x, y };
-							ctxOpen = true;
-						}}
-						ondropelement={({ def, x, y }) => addElement(def, { x, y })}
-						ondrawcomplete={({ points, closed }) => {
-							const layer = createPathFromDocPoints(points, {
-								closed,
-								zIndex: stageDoc.layers.length
-							});
-							addLayer(layer);
-							drawMode = false;
-						}}
-						ondrawcancel={() => (drawMode = false)}
-						onenterlayer={enterLayer}
-						{editingTextId}
-						ontextcommit={commitText}
-					/>
-					{#if selectedLayer && mode !== 'frame'}
-						<div class="inset-x-0 top-3 pointer-events-none absolute z-30 flex justify-center">
-							<CanvasQuickDock
-								layer={selectedLayer}
-								onpatch={patchLayer}
-								onduplicate={duplicateSelected}
-								ondelete={deleteSelected}
-							/>
-						</div>
-					{/if}
-					<div class="inset-x-0 bottom-3 pointer-events-none absolute z-20 flex justify-center">
-						{#if mode !== 'frame' && !editingWidget}
-							<div class="pointer-events-auto">
-								<CanvasPageStrip
-									pages={designPages}
-									activeId={resolvedPageId}
-									onselect={showPage}
-									onduplicate={duplicatePage}
-									ondelete={deletePage}
-									onmove={movePage}
-									onadd={addPage}
+								addLayer(layer);
+								drawMode = false;
+							}}
+							ondrawcancel={() => (drawMode = false)}
+							onenterlayer={enterLayer}
+							{editingTextId}
+							ontextcommit={commitText}
+						/>
+						{#if selectedLayer && mode !== 'frame'}
+							<div class="inset-x-0 top-3 pointer-events-none absolute z-30 flex justify-center">
+								<CanvasQuickDock
+									layer={selectedLayer}
+									onpatch={patchLayer}
+									onduplicate={duplicateSelected}
+									ondelete={deleteSelected}
 								/>
 							</div>
 						{/if}
-					</div>
+						<div class="inset-x-0 bottom-3 pointer-events-none absolute z-20 flex justify-center">
+							{#if mode !== 'frame' && !editingWidget}
+								<div class="pointer-events-auto">
+									<CanvasPageStrip
+										pages={designPages}
+										activeId={resolvedPageId}
+										onselect={showPage}
+										onduplicate={duplicatePage}
+										ondelete={deletePage}
+										onmove={movePage}
+										onadd={addPage}
+									/>
+								</div>
+							{/if}
+						</div>
 					</div>
 				</div>
 			{/snippet}
 
 			{#snippet inspector()}
 				<CanvasInspector
+					{brandColors}
+					{fonts}
 					document={editingWidget ? stageDoc : value}
 					layer={selectedLayer}
 					selectionCount={selectedIds.length}
@@ -2074,24 +2462,25 @@
 				<div class="pointer-events-auto">
 					<BulkActionBar
 						count={selectedIds.length}
-						itemLabel="layer"
-						itemLabelPlural="layers"
+						label={`${selectedIds.length} ${ct('layers selected')}`}
+						itemLabel={ct('layer')}
+						itemLabelPlural={ct('layers')}
 						placement="dock"
 						compact
 						showSelectAll={false}
 						maxPrimary={5}
-						hint="⌘G group · Shift+click add · Esc clears"
+						hint={ct('⌘G group · Shift+click add · Esc clears')}
 						actions={[
-							{ id: 'group', label: 'Group', icon: Group, variant: 'ghost' },
-							{ id: 'duplicate', label: 'Duplicate', icon: Copy, variant: 'ghost' },
-							{ id: 'front', label: 'Bring to front', icon: BringToFront, variant: 'ghost' },
-							{ id: 'back', label: 'Send to back', icon: ArrowDownToLine, variant: 'ghost' },
-							{ id: 'detach', label: 'Remove from parent', icon: Ungroup, variant: 'ghost' },
-							{ id: 'lock', label: 'Lock', icon: Lock, variant: 'ghost', overflow: true },
-							{ id: 'hide', label: 'Hide', icon: EyeOff, variant: 'ghost', overflow: true },
+							{ id: 'group', label: ct('Group'), icon: Group, variant: 'ghost' },
+							{ id: 'duplicate', label: ct('Duplicate'), icon: Copy, variant: 'ghost' },
+							{ id: 'front', label: ct('Bring to front'), icon: BringToFront, variant: 'ghost' },
+							{ id: 'back', label: ct('Send to back'), icon: ArrowDownToLine, variant: 'ghost' },
+							{ id: 'detach', label: ct('Remove from parent'), icon: Ungroup, variant: 'ghost' },
+							{ id: 'lock', label: ct('Lock'), icon: Lock, variant: 'ghost', overflow: true },
+							{ id: 'hide', label: ct('Hide'), icon: EyeOff, variant: 'ghost', overflow: true },
 							{
 								id: 'delete',
-								label: 'Delete',
+								label: ct('Delete'),
 								icon: Trash2,
 								variant: 'destructive',
 								confirm: true,
@@ -2120,15 +2509,15 @@
 								size="sm"
 								align="start"
 								side="top"
-								label="Add parent"
+								label={ct('Add parent')}
 								items={wrapItems}
 								onselect={handleWrapMenu}
 							>
 								{#snippet trigger()}
-									<Tooltip content="Wrap in parent" side="top">
+									<Tooltip content={ct('Wrap in parent')} side="top">
 										<span
 											class="h-7 w-7 rounded-md text-secondary hover:bg-surface-overlay hover:text-primary inline-flex items-center justify-center"
-											aria-label="Wrap in parent"
+											aria-label={ct('Wrap in parent')}
 										>
 											<Group class="h-3.5 w-3.5" />
 										</span>
@@ -2148,6 +2537,6 @@
 	bind:open={ctxOpen}
 	bind:anchor={ctxAnchor}
 	searchable
-	searchPlaceholder="Filter actions…"
+	searchPlaceholder={ct('Filter actions…')}
 	onselect={handleCtx}
 />

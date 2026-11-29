@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ct } from '$lib/utils/canvasI18n.js';
 	import ColorPicker from '$lib/components/molecules/ColorPicker/ColorPicker.svelte';
 	import IconButton from '$lib/components/atoms/IconButton/IconButton.svelte';
 	import Select from '$lib/components/molecules/Select/Select.svelte';
@@ -25,7 +26,7 @@
 
 	const isText = $derived(layer.kind === 'text' || layer.kind === 'sticky');
 	const fontOptions = [
-		{ value: 'default', label: 'Default' },
+		{ value: 'default', label: ct('Default') },
 		{ value: 'Inter, sans-serif', label: 'Inter' },
 		{ value: 'Arial, Helvetica, sans-serif', label: 'Arial' },
 		{ value: 'Georgia, serif', label: 'Georgia' },
@@ -64,11 +65,19 @@
 			/>
 		</div>
 		<div class="bg-border mx-0.5 h-5 w-px"></div>
-		<IconButton label="Reducir tamaño" size="sm" onclick={() => patch({ fontSize: Math.max(8, size - 2) })}>
+		<IconButton
+			label="Reducir tamaño"
+			size="sm"
+			onclick={() => patch({ fontSize: Math.max(8, size - 2) })}
+		>
 			<Minus class="h-3.5 w-3.5" />
 		</IconButton>
-		<span class="text-primary w-8 text-center text-xs tabular-nums">{Math.round(size)}</span>
-		<IconButton label="Aumentar tamaño" size="sm" onclick={() => patch({ fontSize: Math.min(400, size + 2) })}>
+		<span class="text-primary w-8 text-xs text-center tabular-nums">{Math.round(size)}</span>
+		<IconButton
+			label="Aumentar tamaño"
+			size="sm"
+			onclick={() => patch({ fontSize: Math.min(400, size + 2) })}
+		>
 			<Plus class="h-3.5 w-3.5" />
 		</IconButton>
 		<div class="bg-border mx-0.5 h-5 w-px"></div>
@@ -76,7 +85,9 @@
 			label="Negrita"
 			size="sm"
 			variant="ghost"
-			class={bold ? 'bg-neutral-200 text-neutral-950 dark:bg-neutral-700 dark:text-neutral-50' : undefined}
+			class={bold
+				? 'bg-neutral-200 text-neutral-950 dark:bg-neutral-700 dark:text-neutral-50'
+				: undefined}
 			aria-pressed={bold}
 			onclick={() => patch({ fontWeight: bold ? 400 : 700 })}
 		>
@@ -86,7 +97,9 @@
 			label="Cursiva"
 			size="sm"
 			variant="ghost"
-			class={italic ? 'bg-neutral-200 text-neutral-950 dark:bg-neutral-700 dark:text-neutral-50' : undefined}
+			class={italic
+				? 'bg-neutral-200 text-neutral-950 dark:bg-neutral-700 dark:text-neutral-50'
+				: undefined}
 			aria-pressed={italic}
 			onclick={() => patch({ fontStyle: italic ? 'normal' : 'italic' })}
 		>
@@ -96,13 +109,19 @@
 			label="Subrayado"
 			size="sm"
 			variant="ghost"
-			class={underline ? 'bg-neutral-200 text-neutral-950 dark:bg-neutral-700 dark:text-neutral-50' : undefined}
+			class={underline
+				? 'bg-neutral-200 text-neutral-950 dark:bg-neutral-700 dark:text-neutral-50'
+				: undefined}
 			aria-pressed={underline}
 			onclick={() => patch({ textDecoration: underline ? 'none' : 'underline' })}
 		>
 			<Underline class="h-3.5 w-3.5" />
 		</IconButton>
-		<ColorPicker size="xs" value={layer.color ?? '#0f172a'} onchange={(value) => patch({ color: value })} />
+		<ColorPicker
+			size="xs"
+			value={layer.color ?? '#0f172a'}
+			onchange={(value) => patch({ color: value })}
+		/>
 		<div class="bg-border mx-0.5 h-5 w-px"></div>
 		{#each aligns as action (action.id)}
 			{@const Icon = action.icon}
@@ -111,7 +130,9 @@
 				label={action.label}
 				size="sm"
 				variant="ghost"
-				class={active ? 'bg-neutral-200 text-neutral-950 dark:bg-neutral-700 dark:text-neutral-50' : undefined}
+				class={active
+					? 'bg-neutral-200 text-neutral-950 dark:bg-neutral-700 dark:text-neutral-50'
+					: undefined}
 				aria-pressed={active}
 				onclick={() => patch({ textAlign: action.id })}
 			>

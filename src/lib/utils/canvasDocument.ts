@@ -987,6 +987,7 @@ export const CANVAS_PRESETS = [
 	{ id: 'hd', label: 'HD · 1280×720', width: 1280, height: 720 },
 	{ id: 'fhd', label: 'Full HD · 1920×1080', width: 1920, height: 1080 },
 	{ id: 'square', label: 'Instagram · 1080×1080', width: 1080, height: 1080 },
+	{ id: 'portrait', label: 'Instagram 4:5 · 1080×1350', width: 1080, height: 1350 },
 	{ id: 'story', label: 'Story · 1080×1920', width: 1080, height: 1920 },
 	{
 		id: INSTAGRAM_GRID_PRESET_ID,
@@ -997,8 +998,17 @@ export const CANVAS_PRESETS = [
 	{ id: 'landscape', label: 'Landscape · 1600×900', width: 1600, height: 900 },
 	{ id: 'presentation', label: 'Presentation · 1920×1080', width: 1920, height: 1080 },
 	{ id: 'a4', label: 'A4 · 794×1123', width: 794, height: 1123 },
-	{ id: 'twitter', label: 'X Post · 1600×900', width: 1600, height: 900 }
+	{ id: 'twitter', label: 'X Post · 1600×900', width: 1600, height: 900 },
+	{ id: 'facebook', label: 'Facebook · 1200×630', width: 1200, height: 630 }
 ] as const;
+
+/** A canvas size offered in the size menu. */
+export interface CanvasPreset {
+	id: string;
+	label: string;
+	width: number;
+	height: number;
+}
 
 /** Locked cut lines between the nine Instagram tiles. */
 export function instagramGridGuides(): CanvasGuide[] {
