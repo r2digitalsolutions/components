@@ -8,7 +8,7 @@ const meta = {
 	argTypes: {
 		variant: {
 			control: 'select',
-			options: ['gallery', 'single', 'many', 'minimal', 'media'],
+			options: ['gallery', 'single', 'many', 'minimal', 'media', 'aside'],
 			description: 'Story layout / image set'
 		},
 		loop: { control: 'boolean' },
@@ -54,6 +54,11 @@ export const SingleImage: Story = {
 export const ManyImages: Story = {
 	name: 'Many images',
 	args: { variant: 'many' }
+};
+
+export const WithAside: Story = {
+	name: 'With side panel',
+	args: { variant: 'aside', showThumbnails: false, showCaptions: false }
 };
 
 export const Minimal: Story = {
