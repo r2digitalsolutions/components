@@ -454,6 +454,7 @@ export { UI_DICTIONARIES, resolveLocaleTag, getDictionary, formatMessage } from 
 export type { LocaleCode, UiMessages, MessageKey, MessageParams } from './utils/i18n.js';
 
 export { i18n } from './utils/i18n.svelte.js';
+export { ct as canvasText } from './utils/canvasI18n.js';
 
 export {
 	PERMISSION_LEVELS,
@@ -1698,6 +1699,7 @@ export {
 } from './utils/canvasDocument.js';
 export type {
 	CanvasDocument,
+	CanvasPreset,
 	CanvasPage,
 	CanvasLayer,
 	CanvasLayerKind,
@@ -1748,6 +1750,7 @@ export {
 	layerFromAbsoluteRect,
 	fitGroupsToChildren,
 	scaleSubtreeAbsolute,
+	resizeLayersToCanvas,
 	scaleSelectionAbsolute,
 	shouldAutoSizeChildren,
 	topLevelSelectedIds,

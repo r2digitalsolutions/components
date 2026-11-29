@@ -37,25 +37,66 @@
 </script>
 
 <script lang="ts">
+	import { ct } from '$lib/utils/canvasI18n.js';
 	import Input from '$lib/components/atoms/Input/Input.svelte';
 
 	interface CanvasElementsPanelProps {
 		class?: string;
+		/** The host's own elements (brand colours, stickers…), shown first in their own groups. */
+		extra?: CanvasElementDef[];
 		onadd?: (def: CanvasElementDef) => void;
 	}
 
-	let { class: className = '', onadd }: CanvasElementsPanelProps = $props();
+	let { class: className = '', extra = [], onadd }: CanvasElementsPanelProps = $props();
+
+	const emojiIcons: [string, string][] = [
+		['pin', '📍'],
+		['phone', '📞'],
+		['clock', '🕒'],
+		['chat', '💬'],
+		['thumbs', '👍'],
+		['gift', '🎁'],
+		['tag', '🏷️'],
+		['hundred', '💯'],
+		['bell', '🔔'],
+		['bolt', '⚡'],
+		['calendar', '📅'],
+		['tools', '🛠️'],
+		['house', '🏠'],
+		['coffee', '☕'],
+		['pizza', '🍕'],
+		['scissors', '✂️'],
+		['camera', '📸'],
+		['point-down', '👇'],
+		['point-right', '👉'],
+		['clap', '👏'],
+		['crown', '👑'],
+		['medal', '🏅'],
+		['euro', '💶'],
+		['leaf', '🌿']
+	];
+
+	const stickerDefs: [string, string, string, string][] = [
+		['NEW', '#16a34a', '#ffffff', 'new'],
+		['SALE', '#dc2626', '#ffffff', 'sale'],
+		['-20%', '#f59e0b', '#111827', 'discount'],
+		['FREE', '#2563eb', '#ffffff', 'free'],
+		['TODAY', '#111827', '#ffffff', 'today'],
+		['Book now', '#ffffff', '#111827', 'book'],
+		['Free quote', '#0ea5e9', '#ffffff', 'quote'],
+		['Limited places', '#7c3aed', '#ffffff', 'limited']
+	];
 
 	const elements: CanvasElementDef[] = [
 		/* —— Text —— */
 		{
 			id: 'heading',
-			label: 'Heading',
+			label: ct('Heading'),
 			kind: 'text',
 			group: 'Text',
 			partial: {
-				name: 'Heading',
-				text: 'Add a heading',
+				name: ct('Heading'),
+				text: ct('Add a heading'),
 				fontSize: 56,
 				fontWeight: 700,
 				rect: { w: 440, h: 96 }
@@ -63,12 +104,12 @@
 		},
 		{
 			id: 'subheading',
-			label: 'Subheading',
+			label: ct('Subheading'),
 			kind: 'text',
 			group: 'Text',
 			partial: {
-				name: 'Subheading',
-				text: 'Add a subheading',
+				name: ct('Subheading'),
+				text: ct('Add a subheading'),
 				fontSize: 32,
 				fontWeight: 600,
 				rect: { w: 360, h: 56 }
@@ -76,12 +117,12 @@
 		},
 		{
 			id: 'title',
-			label: 'Title',
+			label: ct('Title'),
 			kind: 'text',
 			group: 'Text',
 			partial: {
-				name: 'Title',
-				text: 'Title',
+				name: ct('Title'),
+				text: ct('Title'),
 				fontSize: 42,
 				fontWeight: 700,
 				rect: { w: 380, h: 64 }
@@ -89,12 +130,12 @@
 		},
 		{
 			id: 'body',
-			label: 'Body',
+			label: ct('Body'),
 			kind: 'text',
 			group: 'Text',
 			partial: {
-				name: 'Body',
-				text: 'Add a little bit of body text',
+				name: ct('Body'),
+				text: ct('Add a little bit of body text'),
 				fontSize: 18,
 				fontWeight: 400,
 				rect: { w: 320, h: 96 }
@@ -102,12 +143,12 @@
 		},
 		{
 			id: 'caption',
-			label: 'Caption',
+			label: ct('Caption'),
 			kind: 'text',
 			group: 'Text',
 			partial: {
-				name: 'Caption',
-				text: 'Caption text',
+				name: ct('Caption'),
+				text: ct('Caption text'),
 				fontSize: 14,
 				fontWeight: 500,
 				color: '#64748b',
@@ -116,12 +157,12 @@
 		},
 		{
 			id: 'label',
-			label: 'Label',
+			label: ct('Label'),
 			kind: 'text',
 			group: 'Text',
 			partial: {
-				name: 'Label',
-				text: 'LABEL',
+				name: ct('Label'),
+				text: ct('LABEL'),
 				fontSize: 12,
 				fontWeight: 700,
 				color: '#94a3b8',
@@ -131,12 +172,12 @@
 		},
 		{
 			id: 'quote',
-			label: 'Quote',
+			label: ct('Quote'),
 			kind: 'text',
 			group: 'Text',
 			partial: {
-				name: 'Quote',
-				text: '“A short quote”',
+				name: ct('Quote'),
+				text: ct('“A short quote”'),
 				fontSize: 28,
 				fontWeight: 500,
 				rect: { w: 400, h: 100 }
@@ -144,11 +185,11 @@
 		},
 		{
 			id: 'code',
-			label: 'Code',
+			label: ct('Code'),
 			kind: 'text',
 			group: 'Text',
 			partial: {
-				name: 'Code',
+				name: ct('Code'),
 				text: 'const x = 1;',
 				fontSize: 16,
 				fontWeight: 500,
@@ -162,57 +203,57 @@
 		/* —— Stickies —— */
 		{
 			id: 'sticky-yellow',
-			label: 'Yellow',
+			label: ct('Yellow'),
 			kind: 'sticky',
 			group: 'Stickies',
 			swatch: '#fef08a',
-			partial: { fill: '#fef08a', text: 'Note', color: '#713f12', fontSize: 20 }
+			partial: { fill: '#fef08a', text: ct('Note'), color: '#713f12', fontSize: 20 }
 		},
 		{
 			id: 'sticky-pink',
-			label: 'Pink',
+			label: ct('Pink'),
 			kind: 'sticky',
 			group: 'Stickies',
 			swatch: '#fbcfe8',
-			partial: { fill: '#fbcfe8', text: 'Note', color: '#9d174d', fontSize: 20 }
+			partial: { fill: '#fbcfe8', text: ct('Note'), color: '#9d174d', fontSize: 20 }
 		},
 		{
 			id: 'sticky-green',
-			label: 'Green',
+			label: ct('Green'),
 			kind: 'sticky',
 			group: 'Stickies',
 			swatch: '#bbf7d0',
-			partial: { fill: '#bbf7d0', text: 'Note', color: '#14532d', fontSize: 20 }
+			partial: { fill: '#bbf7d0', text: ct('Note'), color: '#14532d', fontSize: 20 }
 		},
 		{
 			id: 'sticky-blue',
-			label: 'Blue',
+			label: ct('Blue'),
 			kind: 'sticky',
 			group: 'Stickies',
 			swatch: '#bae6fd',
-			partial: { fill: '#bae6fd', text: 'Note', color: '#0c4a6e', fontSize: 20 }
+			partial: { fill: '#bae6fd', text: ct('Note'), color: '#0c4a6e', fontSize: 20 }
 		},
 		{
 			id: 'sticky-orange',
-			label: 'Orange',
+			label: ct('Orange'),
 			kind: 'sticky',
 			group: 'Stickies',
 			swatch: '#fed7aa',
-			partial: { fill: '#fed7aa', text: 'Note', color: '#9a3412', fontSize: 20 }
+			partial: { fill: '#fed7aa', text: ct('Note'), color: '#9a3412', fontSize: 20 }
 		},
 		{
 			id: 'sticky-purple',
-			label: 'Purple',
+			label: ct('Purple'),
 			kind: 'sticky',
 			group: 'Stickies',
 			swatch: '#e9d5ff',
-			partial: { fill: '#e9d5ff', text: 'Note', color: '#6b21a8', fontSize: 20 }
+			partial: { fill: '#e9d5ff', text: ct('Note'), color: '#6b21a8', fontSize: 20 }
 		},
 
 		/* —— Shapes —— */
 		{
 			id: 'rect',
-			label: 'Rectangle',
+			label: ct('Rectangle'),
 			kind: 'rect',
 			group: 'Shapes',
 			swatch: '#3b82f6',
@@ -220,15 +261,15 @@
 		},
 		{
 			id: 'square',
-			label: 'Square',
+			label: ct('Square'),
 			kind: 'rect',
 			group: 'Shapes',
 			swatch: '#2563eb',
-			partial: { name: 'Square', fill: '#2563eb', rect: { w: 200, h: 200 } }
+			partial: { name: ct('Square'), fill: '#2563eb', rect: { w: 200, h: 200 } }
 		},
 		{
 			id: 'roundRect',
-			label: 'Rounded',
+			label: ct('Rounded'),
 			kind: 'roundRect',
 			group: 'Shapes',
 			swatch: '#8b5cf6',
@@ -236,7 +277,7 @@
 		},
 		{
 			id: 'ellipse',
-			label: 'Ellipse',
+			label: ct('Ellipse'),
 			kind: 'ellipse',
 			group: 'Shapes',
 			swatch: '#22c55e',
@@ -244,15 +285,15 @@
 		},
 		{
 			id: 'circle',
-			label: 'Circle',
+			label: ct('Circle'),
 			kind: 'ellipse',
 			group: 'Shapes',
 			swatch: '#16a34a',
-			partial: { name: 'Circle', fill: '#16a34a', rect: { w: 200, h: 200 } }
+			partial: { name: ct('Circle'), fill: '#16a34a', rect: { w: 200, h: 200 } }
 		},
 		{
 			id: 'triangle',
-			label: 'Triangle',
+			label: ct('Triangle'),
 			kind: 'triangle',
 			group: 'Shapes',
 			swatch: '#f59e0b',
@@ -260,7 +301,7 @@
 		},
 		{
 			id: 'star',
-			label: 'Star',
+			label: ct('Star'),
 			kind: 'star',
 			group: 'Shapes',
 			swatch: '#ef4444',
@@ -268,7 +309,7 @@
 		},
 		{
 			id: 'hexagon',
-			label: 'Hexagon',
+			label: ct('Hexagon'),
 			kind: 'hexagon',
 			group: 'Shapes',
 			swatch: '#06b6d4',
@@ -276,7 +317,7 @@
 		},
 		{
 			id: 'pentagon',
-			label: 'Pentagon',
+			label: ct('Pentagon'),
 			kind: 'pentagon',
 			group: 'Shapes',
 			swatch: '#a855f7',
@@ -284,7 +325,7 @@
 		},
 		{
 			id: 'diamond',
-			label: 'Diamond',
+			label: ct('Diamond'),
 			kind: 'diamond',
 			group: 'Shapes',
 			swatch: '#f43f5e',
@@ -292,7 +333,7 @@
 		},
 		{
 			id: 'heart',
-			label: 'Heart',
+			label: ct('Heart'),
 			kind: 'heart',
 			group: 'Shapes',
 			swatch: '#ec4899',
@@ -300,41 +341,41 @@
 		},
 		{
 			id: 'shape-coral',
-			label: 'Coral',
+			label: ct('Coral'),
 			kind: 'roundRect',
 			group: 'Shapes',
 			swatch: '#fb7185',
-			partial: { name: 'Coral', fill: '#fb7185', borderRadius: 20 }
+			partial: { name: ct('Coral'), fill: '#fb7185', borderRadius: 20 }
 		},
 		{
 			id: 'shape-teal',
-			label: 'Teal',
+			label: ct('Teal'),
 			kind: 'ellipse',
 			group: 'Shapes',
 			swatch: '#14b8a6',
-			partial: { name: 'Teal', fill: '#14b8a6' }
+			partial: { name: ct('Teal'), fill: '#14b8a6' }
 		},
 		{
 			id: 'shape-indigo',
-			label: 'Indigo',
+			label: ct('Indigo'),
 			kind: 'hexagon',
 			group: 'Shapes',
 			swatch: '#6366f1',
-			partial: { name: 'Indigo', fill: '#6366f1' }
+			partial: { name: ct('Indigo'), fill: '#6366f1' }
 		},
 		{
 			id: 'shape-slate',
-			label: 'Slate',
+			label: ct('Slate'),
 			kind: 'rect',
 			group: 'Shapes',
 			swatch: '#64748b',
-			partial: { name: 'Slate', fill: '#64748b' }
+			partial: { name: ct('Slate'), fill: '#64748b' }
 		},
 
 		/* —— Lines —— */
 		{
 			id: 'line',
-			label: 'Line',
+			label: ct('Line'),
 			kind: 'line',
 			group: 'Lines',
 			swatch: '#94a3b8',
@@ -342,23 +383,23 @@
 		},
 		{
 			id: 'line-thick',
-			label: 'Thick',
+			label: ct('Thick'),
 			kind: 'line',
 			group: 'Lines',
 			swatch: '#475569',
-			partial: { name: 'Thick line', fill: '#475569', strokeWidth: 8, rect: { w: 320, h: 8 } }
+			partial: { name: ct('Thick line'), fill: '#475569', strokeWidth: 8, rect: { w: 320, h: 8 } }
 		},
 		{
 			id: 'line-v',
-			label: 'Vertical',
+			label: ct('Vertical'),
 			kind: 'line',
 			group: 'Lines',
 			swatch: '#94a3b8',
-			partial: { name: 'Vertical', fill: '#94a3b8', strokeWidth: 4, rect: { w: 4, h: 280 } }
+			partial: { name: ct('Vertical'), fill: '#94a3b8', strokeWidth: 4, rect: { w: 4, h: 280 } }
 		},
 		{
 			id: 'arrow',
-			label: 'Arrow',
+			label: ct('Arrow'),
 			kind: 'arrow',
 			group: 'Lines',
 			swatch: '#0f172a',
@@ -366,39 +407,39 @@
 		},
 		{
 			id: 'arrow-brand',
-			label: 'Brand',
+			label: ct('Brand'),
 			kind: 'arrow',
 			group: 'Lines',
 			swatch: '#3b82f6',
-			partial: { name: 'Brand arrow', fill: '#3b82f6', rect: { w: 280, h: 28 } }
+			partial: { name: ct('Brand arrow'), fill: '#3b82f6', rect: { w: 280, h: 28 } }
 		},
 		{
 			id: 'divider',
-			label: 'Divider',
+			label: ct('Divider'),
 			kind: 'line',
 			group: 'Lines',
 			swatch: '#cbd5e1',
-			partial: { name: 'Divider', fill: '#cbd5e1', rect: { w: 480, h: 2 } }
+			partial: { name: ct('Divider'), fill: '#cbd5e1', rect: { w: 480, h: 2 } }
 		},
 		{
 			id: 'pen-path',
-			label: 'Path',
+			label: ct('Path'),
 			kind: 'path',
 			group: 'Lines',
 			swatch: '#0f172a',
 			tool: 'pen',
-			partial: { name: 'Path', stroke: '#0f172a', strokeWidth: 3 }
+			partial: { name: ct('Path'), stroke: '#0f172a', strokeWidth: 3 }
 		},
 
 		/* —— Frames —— */
 		{
 			id: 'frame',
-			label: 'Frame',
+			label: ct('Frame'),
 			kind: 'roundRect',
 			group: 'Frames',
 			swatch: '#e2e8f0',
 			partial: {
-				name: 'Frame',
+				name: ct('Frame'),
 				fill: '#f8fafc',
 				borderRadius: 16,
 				stroke: '#cbd5e1',
@@ -408,20 +449,20 @@
 		},
 		{
 			id: 'pill',
-			label: 'Pill',
+			label: ct('Pill'),
 			kind: 'roundRect',
 			group: 'Frames',
 			swatch: '#0ea5e9',
-			partial: { name: 'Pill', fill: '#0ea5e9', borderRadius: 999, rect: { w: 200, h: 56 } }
+			partial: { name: ct('Pill'), fill: '#0ea5e9', borderRadius: 999, rect: { w: 200, h: 56 } }
 		},
 		{
 			id: 'card',
-			label: 'Card',
+			label: ct('Card'),
 			kind: 'roundRect',
 			group: 'Frames',
 			swatch: '#ffffff',
 			partial: {
-				name: 'Card',
+				name: ct('Card'),
 				fill: '#ffffff',
 				borderRadius: 20,
 				stroke: '#e2e8f0',
@@ -431,20 +472,20 @@
 		},
 		{
 			id: 'badge',
-			label: 'Badge',
+			label: ct('Badge'),
 			kind: 'roundRect',
 			group: 'Frames',
 			swatch: '#22c55e',
-			partial: { name: 'Badge', fill: '#22c55e', borderRadius: 999, rect: { w: 120, h: 36 } }
+			partial: { name: ct('Badge'), fill: '#22c55e', borderRadius: 999, rect: { w: 120, h: 36 } }
 		},
 		{
 			id: 'chip',
-			label: 'Chip',
+			label: ct('Chip'),
 			kind: 'roundRect',
 			group: 'Frames',
 			swatch: '#f1f5f9',
 			partial: {
-				name: 'Chip',
+				name: ct('Chip'),
 				fill: '#f1f5f9',
 				borderRadius: 999,
 				stroke: '#cbd5e1',
@@ -454,28 +495,28 @@
 		},
 		{
 			id: 'banner',
-			label: 'Banner',
+			label: ct('Banner'),
 			kind: 'rect',
 			group: 'Frames',
 			swatch: '#0f172a',
-			partial: { name: 'Banner', fill: '#0f172a', rect: { w: 640, h: 120 } }
+			partial: { name: ct('Banner'), fill: '#0f172a', rect: { w: 640, h: 120 } }
 		},
 		{
 			id: 'avatar',
-			label: 'Avatar',
+			label: ct('Avatar'),
 			kind: 'ellipse',
 			group: 'Frames',
 			swatch: '#94a3b8',
-			partial: { name: 'Avatar', fill: '#94a3b8', rect: { w: 96, h: 96 } }
+			partial: { name: ct('Avatar'), fill: '#94a3b8', rect: { w: 96, h: 96 } }
 		},
 		{
 			id: 'button',
-			label: 'Button',
+			label: ct('Button'),
 			kind: 'roundRect',
 			group: 'Frames',
 			swatch: '#2563eb',
 			partial: {
-				name: 'Button',
+				name: ct('Button'),
 				fill: '#2563eb',
 				borderRadius: 12,
 				rect: { w: 160, h: 48 }
@@ -483,12 +524,12 @@
 		},
 		{
 			id: 'panel',
-			label: 'Panel',
+			label: ct('Panel'),
 			kind: 'roundRect',
 			group: 'Frames',
 			swatch: '#f8fafc',
 			partial: {
-				name: 'Panel',
+				name: ct('Panel'),
 				fill: '#f8fafc',
 				borderRadius: 12,
 				stroke: '#e2e8f0',
@@ -500,12 +541,12 @@
 		/* —— Panels (UMG) —— */
 		{
 			id: 'canvas-panel',
-			label: 'Canvas',
+			label: ct('Canvas'),
 			kind: 'canvasPanel',
 			group: 'Panels',
 			swatch: '#e2e8f0',
 			partial: {
-				name: 'Canvas Panel',
+				name: ct('Canvas Panel'),
 				fill: 'transparent',
 				clipChildren: true,
 				rect: { w: 400, h: 300 }
@@ -513,12 +554,12 @@
 		},
 		{
 			id: 'overlay-panel',
-			label: 'Overlay',
+			label: ct('Overlay'),
 			kind: 'overlay',
 			group: 'Panels',
 			swatch: '#cbd5e1',
 			partial: {
-				name: 'Overlay',
+				name: ct('Overlay'),
 				fill: 'transparent',
 				clipChildren: true,
 				rect: { w: 320, h: 240 }
@@ -526,12 +567,12 @@
 		},
 		{
 			id: 'border-panel',
-			label: 'Border',
+			label: ct('Border'),
 			kind: 'border',
 			group: 'Panels',
 			swatch: '#ffffff',
 			partial: {
-				name: 'Border',
+				name: ct('Border'),
 				fill: '#ffffff',
 				borderRadius: 12,
 				clipChildren: true,
@@ -540,28 +581,28 @@
 		},
 		{
 			id: 'hbox-panel',
-			label: 'HBox',
+			label: ct('HBox'),
 			kind: 'hBox',
 			group: 'Panels',
 			swatch: '#93c5fd',
-			partial: { name: 'Horizontal Box', fill: 'transparent', gap: 8, rect: { w: 360, h: 80 } }
+			partial: { name: ct('Horizontal Box'), fill: 'transparent', gap: 8, rect: { w: 360, h: 80 } }
 		},
 		{
 			id: 'vbox-panel',
-			label: 'VBox',
+			label: ct('VBox'),
 			kind: 'vBox',
 			group: 'Panels',
 			swatch: '#86efac',
-			partial: { name: 'Vertical Box', fill: 'transparent', gap: 8, rect: { w: 200, h: 240 } }
+			partial: { name: ct('Vertical Box'), fill: 'transparent', gap: 8, rect: { w: 200, h: 240 } }
 		},
 		{
 			id: 'sizebox-panel',
-			label: 'Size Box',
+			label: ct('Size Box'),
 			kind: 'sizeBox',
 			group: 'Panels',
 			swatch: '#fcd34d',
 			partial: {
-				name: 'Size Box',
+				name: ct('Size Box'),
 				fill: 'transparent',
 				clipChildren: true,
 				rect: { w: 200, h: 200 }
@@ -569,12 +610,12 @@
 		},
 		{
 			id: 'scalebox-panel',
-			label: 'Scale Box',
+			label: ct('Scale Box'),
 			kind: 'scaleBox',
 			group: 'Panels',
 			swatch: '#c4b5fd',
 			partial: {
-				name: 'Scale Box',
+				name: ct('Scale Box'),
 				fill: 'transparent',
 				clipChildren: true,
 				rect: { w: 240, h: 240 }
@@ -582,20 +623,20 @@
 		},
 		{
 			id: 'group-panel',
-			label: 'Group',
+			label: ct('Group'),
 			kind: 'group',
 			group: 'Panels',
 			swatch: '#94a3b8',
-			partial: { name: 'Group', fill: 'transparent', rect: { w: 280, h: 200 } }
+			partial: { name: ct('Group'), fill: 'transparent', rect: { w: 280, h: 200 } }
 		},
 		{
 			id: 'named-slot',
-			label: 'Named Slot',
+			label: ct('Named Slot'),
 			kind: 'namedSlot',
 			group: 'Panels',
 			swatch: '#3b82f6',
 			partial: {
-				name: 'Content',
+				name: ct('Content'),
 				slotName: 'Content',
 				fill: 'rgba(59,130,246,0.08)',
 				rect: { w: 240, h: 140 }
@@ -603,12 +644,12 @@
 		},
 		{
 			id: 'scroll-box',
-			label: 'Scroll Box',
+			label: ct('Scroll Box'),
 			kind: 'scrollBox',
 			group: 'Panels',
 			swatch: '#64748b',
 			partial: {
-				name: 'Scroll Box',
+				name: ct('Scroll Box'),
 				fill: 'transparent',
 				clipChildren: true,
 				rect: { w: 280, h: 320 }
@@ -616,20 +657,20 @@
 		},
 		{
 			id: 'wrap-box',
-			label: 'Wrap Box',
+			label: ct('Wrap Box'),
 			kind: 'wrapBox',
 			group: 'Panels',
 			swatch: '#f472b6',
-			partial: { name: 'Wrap Box', fill: 'transparent', gap: 8, rect: { w: 360, h: 200 } }
+			partial: { name: ct('Wrap Box'), fill: 'transparent', gap: 8, rect: { w: 360, h: 200 } }
 		},
 		{
 			id: 'uniform-grid',
-			label: 'Grid',
+			label: ct('Grid'),
 			kind: 'uniformGrid',
 			group: 'Panels',
 			swatch: '#38bdf8',
 			partial: {
-				name: 'Uniform Grid',
+				name: ct('Uniform Grid'),
 				fill: 'transparent',
 				gap: 8,
 				columns: 2,
@@ -640,12 +681,12 @@
 		/* —— Icons (emoji text) —— */
 		{
 			id: 'icon-star',
-			label: 'Star',
+			label: ct('Star'),
 			kind: 'text',
 			group: 'Icons',
 			glyph: '⭐',
 			partial: {
-				name: 'Star icon',
+				name: ct('Star icon'),
 				text: '⭐',
 				fontSize: 64,
 				textAlign: 'center',
@@ -654,12 +695,12 @@
 		},
 		{
 			id: 'icon-heart',
-			label: 'Heart',
+			label: ct('Heart'),
 			kind: 'text',
 			group: 'Icons',
 			glyph: '❤️',
 			partial: {
-				name: 'Heart icon',
+				name: ct('Heart icon'),
 				text: '❤️',
 				fontSize: 64,
 				textAlign: 'center',
@@ -668,12 +709,12 @@
 		},
 		{
 			id: 'icon-check',
-			label: 'Check',
+			label: ct('Check'),
 			kind: 'text',
 			group: 'Icons',
 			glyph: '✅',
 			partial: {
-				name: 'Check',
+				name: ct('Check'),
 				text: '✅',
 				fontSize: 56,
 				textAlign: 'center',
@@ -682,12 +723,12 @@
 		},
 		{
 			id: 'icon-fire',
-			label: 'Fire',
+			label: ct('Fire'),
 			kind: 'text',
 			group: 'Icons',
 			glyph: '🔥',
 			partial: {
-				name: 'Fire',
+				name: ct('Fire'),
 				text: '🔥',
 				fontSize: 64,
 				textAlign: 'center',
@@ -696,12 +737,12 @@
 		},
 		{
 			id: 'icon-spark',
-			label: 'Spark',
+			label: ct('Spark'),
 			kind: 'text',
 			group: 'Icons',
 			glyph: '✨',
 			partial: {
-				name: 'Sparkles',
+				name: ct('Sparkles'),
 				text: '✨',
 				fontSize: 64,
 				textAlign: 'center',
@@ -710,12 +751,12 @@
 		},
 		{
 			id: 'icon-rocket',
-			label: 'Rocket',
+			label: ct('Rocket'),
 			kind: 'text',
 			group: 'Icons',
 			glyph: '🚀',
 			partial: {
-				name: 'Rocket',
+				name: ct('Rocket'),
 				text: '🚀',
 				fontSize: 64,
 				textAlign: 'center',
@@ -724,12 +765,12 @@
 		},
 		{
 			id: 'icon-idea',
-			label: 'Idea',
+			label: ct('Idea'),
 			kind: 'text',
 			group: 'Icons',
 			glyph: '💡',
 			partial: {
-				name: 'Idea',
+				name: ct('Idea'),
 				text: '💡',
 				fontSize: 64,
 				textAlign: 'center',
@@ -738,12 +779,12 @@
 		},
 		{
 			id: 'icon-target',
-			label: 'Target',
+			label: ct('Target'),
 			kind: 'text',
 			group: 'Icons',
 			glyph: '🎯',
 			partial: {
-				name: 'Target',
+				name: ct('Target'),
 				text: '🎯',
 				fontSize: 64,
 				textAlign: 'center',
@@ -752,12 +793,12 @@
 		},
 		{
 			id: 'icon-party',
-			label: 'Party',
+			label: ct('Party'),
 			kind: 'text',
 			group: 'Icons',
 			glyph: '🎉',
 			partial: {
-				name: 'Party',
+				name: ct('Party'),
 				text: '🎉',
 				fontSize: 64,
 				textAlign: 'center',
@@ -766,15 +807,61 @@
 		}
 	];
 
-	const groupOrder = ['Text', 'Stickies', 'Shapes', 'Lines', 'Frames', 'Panels', 'Icons'];
+	elements.push(
+		...stickerDefs.map(([text, fill, color, id]): CanvasElementDef => ({
+			id: `sticker-${id}`,
+			label: ct(text),
+			kind: 'text',
+			group: 'Stickers',
+			swatch: fill,
+			partial: {
+				name: ct(text),
+				text: ct(text),
+				fontSize: 34,
+				fontWeight: 800,
+				color,
+				textBackground: fill,
+				borderRadius: 999,
+				textAlign: 'center',
+				rect: { w: Math.max(150, ct(text).length * 24 + 64), h: 64 }
+			}
+		})),
+		...emojiIcons.map(([id, glyph]): CanvasElementDef => ({
+			id: `icon-${id}`,
+			label: glyph,
+			kind: 'text',
+			group: 'Icons',
+			glyph,
+			partial: {
+				name: glyph,
+				text: glyph,
+				fontSize: 64,
+				textAlign: 'center',
+				rect: { w: 80, h: 80 }
+			}
+		}))
+	);
+
+	const groupOrder = [
+		'Text',
+		'Stickers',
+		'Icons',
+		'Shapes',
+		'Lines',
+		'Frames',
+		'Stickies',
+		'Panels'
+	];
 	let query = $state('');
 
 	const groups = $derived.by(() => {
 		const q = query.trim().toLowerCase();
-		return groupOrder
+		const all = [...extra, ...elements];
+		const order = [...new Set([...extra.map((e) => e.group), ...groupOrder])];
+		return order
 			.map((name) => ({
 				name,
-				items: elements.filter((e) => e.group === name && (!q || e.label.toLowerCase().includes(q)))
+				items: all.filter((e) => e.group === name && (!q || e.label.toLowerCase().includes(q)))
 			}))
 			.filter((group) => group.items.length > 0);
 	});
@@ -788,14 +875,14 @@
 </script>
 
 <div class={['min-h-0 gap-4 p-3 flex h-full flex-col overflow-auto', className]}>
-	<Input size="sm" type="search" placeholder="Buscar" bind:value={query} autocomplete="off" />
-	<p class="text-muted text-[11px]">Click or drag onto the canvas</p>
+	<Input size="sm" type="search" placeholder={ct('Search')} bind:value={query} autocomplete="off" />
+	<p class="text-muted text-[11px]">{ct('Click or drag onto the canvas')}</p>
 	{#if groups.length === 0}
-		<p class="text-xs text-muted">Ningún componente coincide.</p>
+		<p class="text-xs text-muted">{ct('Nothing matches.')}</p>
 	{/if}
 	{#each groups as group (group.name)}
 		<section class="gap-2 flex flex-col">
-			<h3 class="font-semibold tracking-wide text-muted text-[11px] uppercase">{group.name}</h3>
+			<h3 class="font-semibold tracking-wide text-muted text-[11px] uppercase">{ct(group.name)}</h3>
 			<div class="gap-2 grid grid-cols-3">
 				{#each group.items as el (el.id)}
 					<button
@@ -810,6 +897,13 @@
 						>
 							{#if el.glyph}
 								<span class="text-xl leading-none">{el.glyph}</span>
+							{:else if el.kind === 'text' && el.partial?.textBackground}
+								<span
+									class="px-1.5 py-0.5 font-bold max-w-full truncate rounded-full text-[9px]"
+									style:background={el.partial.textBackground}
+									style:color={el.partial.color}
+									style:box-shadow="inset 0 0 0 1px rgb(0 0 0 / 0.08)">{el.partial.text}</span
+								>
 							{:else if el.kind === 'text'}
 								<span
 									class="font-semibold text-primary"
@@ -829,7 +923,7 @@
 									style:background={el.swatch}
 									style:color={el.partial?.color ?? '#713f12'}
 								>
-									Note
+									{ct('Note')}
 								</span>
 							{:else if el.kind === 'ellipse'}
 								<span

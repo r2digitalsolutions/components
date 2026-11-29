@@ -1161,6 +1161,86 @@ export function scaleSubtreeAbsolute(
 }
 
 /**
+ * «Magic resize»: fits a design made for `from` into a canvas of `to`. Layers that cover the
+ * whole canvas (a background) cover the new one too; the rest keep their relative position
+ * (by their centre) and scale evenly by the smaller ratio, texts included, so nothing is
+ * stretched or pushed out of the canvas.
+ */
+export function resizeLayersToCanvas(
+	layers: CanvasLayer[],
+	from: { width: number; height: number },
+	to: { width: number; height: number }
+): CanvasLayer[] {
+	if (from.width <= 0 || from.height <= 0) return layers;
+	const s = Math.min(to.width / from.width, to.height / from.height);
+	const absMap = computeAbsoluteRects(layers, from);
+	const nextAbsMap = new Map<string, CanvasLayerRect>();
+	const covering = new Set<string>();
+	for (const root of layers.filter((l) => (l.parentId ?? null) === null)) {
+		const r = absMap.get(root.id) ?? root.rect;
+		const covers =
+			r.x <= from.width * 0.03 &&
+			r.y <= from.height * 0.03 &&
+			r.x + r.w >= from.width * 0.97 &&
+			r.y + r.h >= from.height * 0.97;
+		let target: CanvasLayerRect;
+		if (covers) {
+			covering.add(root.id);
+			target = { x: 0, y: 0, w: to.width, h: to.height };
+		} else {
+			const w = Math.max(1, r.w * s);
+			const h = Math.max(1, r.h * s);
+			const cx = ((r.x + r.w / 2) / from.width) * to.width;
+			const cy = ((r.y + r.h / 2) / from.height) * to.height;
+			target = {
+				x: Math.round(
+					Math.min(Math.max(cx - w / 2, Math.min(0, to.width - w)), Math.max(0, to.width - w))
+				),
+				y: Math.round(
+					Math.min(Math.max(cy - h / 2, Math.min(0, to.height - h)), Math.max(0, to.height - h))
+				),
+				w: Math.round(w),
+				h: Math.round(h)
+			};
+		}
+		const sx = r.w > 0 ? target.w / r.w : 1;
+		const sy = r.h > 0 ? target.h / r.h : 1;
+		for (const id of getSubtreeIds(layers, root.id)) {
+			const a = absMap.get(id);
+			if (!a) continue;
+			if (id === root.id) {
+				nextAbsMap.set(id, target);
+				continue;
+			}
+			nextAbsMap.set(id, {
+				x: target.x + (a.x - r.x) * sx,
+				y: target.y + (a.y - r.y) * sy,
+				w: Math.max(1, a.w * sx),
+				h: Math.max(1, a.h * sy)
+			});
+		}
+	}
+	const byId = new Map(layers.map((l) => [l.id, l]));
+	const placed = layers.map((l) => {
+		const abs = nextAbsMap.get(l.id);
+		if (!abs) return l;
+		const parent = l.parentId ? (byId.get(l.parentId) ?? null) : null;
+		const parentAbs = l.parentId ? (nextAbsMap.get(l.parentId) ?? null) : rootFrame(to);
+		return layerFromAbsoluteRect(l, abs, parentAbs, parent, to);
+	});
+	return placed.map((l) => {
+		let next = l;
+		if (typeof l.fontSize === 'number') {
+			next = { ...next, fontSize: Math.max(6, Math.round(l.fontSize * s)) };
+		}
+		if (covering.has(l.id) && l.kind === 'image' && l.objectFit === 'fill') {
+			next = { ...next, objectFit: 'cover' };
+		}
+		return next;
+	});
+}
+
+/**
  * Scale (or move) a multi-selection as one AABB — Figma/Canva transform box.
  * Top-level selected layers map into `nextBox`; nested children follow if the
  * parent has auto-size children (groups default on).

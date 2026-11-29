@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ct } from '$lib/utils/canvasI18n.js';
 	import PropertyGroup from '$lib/components/molecules/PropertyGroup/PropertyGroup.svelte';
 	import PropertyField from '$lib/components/molecules/PropertyField/PropertyField.svelte';
 	import Input from '$lib/components/atoms/Input/Input.svelte';
@@ -75,6 +76,10 @@
 		onoverride?: (payload: { propId: string; value: unknown }) => void;
 		oneditwidget?: (definitionId: string) => void;
 		onbreakwidget?: () => void;
+		/** Brand colours offered first in every colour picker. */
+		brandColors?: string[];
+		/** Extra fonts (already loaded by the host) offered first in the font list. */
+		fonts?: { value: string; label: string }[];
 	}
 
 	let {
@@ -89,8 +94,26 @@
 		onexpose,
 		onoverride,
 		oneditwidget,
-		onbreakwidget
+		onbreakwidget,
+		brandColors = [],
+		fonts = []
 	}: CanvasInspectorProps = $props();
+
+	const defaultSwatches = [
+		'#000000',
+		'#ffffff',
+		'#ef4444',
+		'#f97316',
+		'#eab308',
+		'#22c55e',
+		'#06b6d4',
+		'#3b82f6',
+		'#8b5cf6',
+		'#ec4899'
+	];
+	const swatches = $derived(
+		brandColors.length ? [...new Set([...brandColors, ...defaultSwatches])] : undefined
+	);
 
 	let contentEditorOpen = $state(false);
 	let contentEditorLayerId: string | null = null;
@@ -157,24 +180,25 @@
 	}
 
 	const fitOptions = [
-		{ value: 'cover', label: 'Cover' },
-		{ value: 'contain', label: 'Contain' },
-		{ value: 'fill', label: 'Fill' }
+		{ value: 'cover', label: ct('Cover') },
+		{ value: 'contain', label: ct('Contain') },
+		{ value: 'fill', label: ct('Fill') }
 	];
 	const imageFilterPresets = [
-		{ id: 'normal', label: 'Normal', brightness: 100, contrast: 100, saturate: 100 },
-		{ id: 'bw', label: 'B&W', brightness: 100, contrast: 110, saturate: 0 },
-		{ id: 'warm', label: 'Warm', brightness: 108, contrast: 105, saturate: 130 }
+		{ id: 'normal', label: ct('Normal'), brightness: 100, contrast: 100, saturate: 100 },
+		{ id: 'bw', label: ct('B&W'), brightness: 100, contrast: 110, saturate: 0 },
+		{ id: 'warm', label: ct('Warm'), brightness: 108, contrast: 105, saturate: 130 }
 	];
 	const weightOptions = [
-		{ value: '400', label: 'Regular' },
-		{ value: '500', label: 'Medium' },
-		{ value: '600', label: 'Semibold' },
-		{ value: '700', label: 'Bold' },
-		{ value: '800', label: 'Extra bold' }
+		{ value: '400', label: ct('Regular') },
+		{ value: '500', label: ct('Medium') },
+		{ value: '600', label: ct('Semibold') },
+		{ value: '700', label: ct('Bold') },
+		{ value: '800', label: ct('Extra bold') }
 	];
-	const fontOptions = [
-		{ value: 'default', label: 'Default' },
+	const fontOptions = $derived([
+		{ value: 'default', label: ct('Default') },
+		...fonts,
 		{ value: 'Inter, sans-serif', label: 'Inter' },
 		{ value: 'Arial, Helvetica, sans-serif', label: 'Arial' },
 		{ value: 'Georgia, serif', label: 'Georgia' },
@@ -182,15 +206,15 @@
 		{ value: '"Courier New", Courier, monospace', label: 'Courier' },
 		{ value: 'Verdana, sans-serif', label: 'Verdana' },
 		{ value: 'Impact, sans-serif', label: 'Impact' }
-	];
+	]);
 	const styleOptions = [
-		{ value: 'normal', label: 'Normal' },
-		{ value: 'italic', label: 'Italic' }
+		{ value: 'normal', label: ct('Normal') },
+		{ value: 'italic', label: ct('Italic') }
 	];
 	const decoOptions = [
-		{ value: 'none', label: 'None' },
-		{ value: 'underline', label: 'Underline' },
-		{ value: 'line-through', label: 'Strike' }
+		{ value: 'none', label: ct('None') },
+		{ value: 'underline', label: ct('Underline') },
+		{ value: 'line-through', label: ct('Strike') }
 	];
 	const shapeKinds = [
 		'rect',
@@ -209,29 +233,29 @@
 	];
 
 	const anchorOptions = [
-		{ value: 'topLeft', label: 'Top left' },
-		{ value: 'topCenter', label: 'Top center' },
-		{ value: 'topRight', label: 'Top right' },
-		{ value: 'centerLeft', label: 'Center left' },
-		{ value: 'center', label: 'Center' },
-		{ value: 'centerRight', label: 'Center right' },
-		{ value: 'bottomLeft', label: 'Bottom left' },
-		{ value: 'bottomCenter', label: 'Bottom center' },
-		{ value: 'bottomRight', label: 'Bottom right' },
-		{ value: 'stretch', label: 'Stretch' },
-		{ value: 'stretchHorizontal', label: 'Stretch H' },
-		{ value: 'stretchVertical', label: 'Stretch V' }
+		{ value: 'topLeft', label: ct('Top left') },
+		{ value: 'topCenter', label: ct('Top center') },
+		{ value: 'topRight', label: ct('Top right') },
+		{ value: 'centerLeft', label: ct('Center left') },
+		{ value: 'center', label: ct('Center') },
+		{ value: 'centerRight', label: ct('Center right') },
+		{ value: 'bottomLeft', label: ct('Bottom left') },
+		{ value: 'bottomCenter', label: ct('Bottom center') },
+		{ value: 'bottomRight', label: ct('Bottom right') },
+		{ value: 'stretch', label: ct('Stretch') },
+		{ value: 'stretchHorizontal', label: ct('Stretch H') },
+		{ value: 'stretchVertical', label: ct('Stretch V') }
 	];
 
 	const sizeRuleOptions = [
-		{ value: 'fixed', label: 'Fixed' },
-		{ value: 'fill', label: 'Fill' }
+		{ value: 'fixed', label: ct('Fixed') },
+		{ value: 'fill', label: ct('Fill') }
 	];
 
 	const alignAxisOptions = [
-		{ value: '0', label: 'Start' },
-		{ value: '0.5', label: 'Center' },
-		{ value: '1', label: 'End' }
+		{ value: '0', label: ct('Start') },
+		{ value: '0.5', label: ct('Center') },
+		{ value: '1', label: ct('End') }
 	];
 
 	const parentKind = $derived(
@@ -277,20 +301,20 @@
 	}
 
 	const alignDock: { id: CanvasAlign; label: string; icon: IconComp }[] = [
-		{ id: 'left', label: 'Align left', icon: AlignStartVertical },
-		{ id: 'center-h', label: 'Align center', icon: AlignCenterVertical },
-		{ id: 'right', label: 'Align right', icon: AlignEndVertical },
-		{ id: 'top', label: 'Align top', icon: AlignStartHorizontal },
-		{ id: 'center-v', label: 'Align middle', icon: AlignCenterHorizontal },
-		{ id: 'bottom', label: 'Align bottom', icon: AlignEndHorizontal },
-		{ id: 'center', label: 'Center on canvas', icon: AlignCenter },
-		{ id: 'full', label: 'Fill canvas', icon: Maximize2 }
+		{ id: 'left', label: ct('Align left'), icon: AlignStartVertical },
+		{ id: 'center-h', label: ct('Align center'), icon: AlignCenterVertical },
+		{ id: 'right', label: ct('Align right'), icon: AlignEndVertical },
+		{ id: 'top', label: ct('Align top'), icon: AlignStartHorizontal },
+		{ id: 'center-v', label: ct('Align middle'), icon: AlignCenterHorizontal },
+		{ id: 'bottom', label: ct('Align bottom'), icon: AlignEndHorizontal },
+		{ id: 'center', label: ct('Center on canvas'), icon: AlignCenter },
+		{ id: 'full', label: ct('Fill canvas'), icon: Maximize2 }
 	];
 
 	const textAlignDock: { id: 'left' | 'center' | 'right'; label: string; icon: IconComp }[] = [
-		{ id: 'left', label: 'Align left', icon: AlignLeft },
-		{ id: 'center', label: 'Align center', icon: AlignCenter },
-		{ id: 'right', label: 'Align right', icon: AlignRight }
+		{ id: 'left', label: ct('Align left'), icon: AlignLeft },
+		{ id: 'center', label: ct('Align center'), icon: AlignCenter },
+		{ id: 'right', label: ct('Align right'), icon: AlignRight }
 	];
 
 	function patchDoc(partial: Partial<CanvasDocument>) {
@@ -347,14 +371,15 @@
 <div class={['min-w-0', className]}>
 	{#if selectionCount > 1}
 		<p class="px-3 py-6 text-xs text-muted text-center">
-			{selectionCount} layers selected — resize together on the canvas, or use the bottom dock
+			{selectionCount}
+			{ct('layers selected — resize together on the canvas, or use the bottom dock')}
 		</p>
 	{:else if !layer}
-		<p class="px-3 py-6 text-xs text-muted text-center">Select a layer to edit</p>
+		<p class="px-3 py-6 text-xs text-muted text-center">{ct('Select a layer to edit')}</p>
 	{:else}
-		<PropertyGroup title="Layer">
+		<PropertyGroup title={ct('Layer')}>
 			<PropertyField
-				label="Name"
+				label={ct('Name')}
 				modified={fieldModified('name')}
 				onreset={() => resetField('name')}
 			>
@@ -365,7 +390,7 @@
 				/>
 			</PropertyField>
 			<PropertyField
-				label="Visible"
+				label={ct('Visible')}
 				exposed={exposedFlag('visible')}
 				onexpose={(v) => toggleExpose('visible', 'Visible', v)}
 				modified={fieldModified('visible')}
@@ -375,7 +400,7 @@
 				<Toggle checked={layer.visible} onchange={(v) => patch({ visible: v })} size="sm" />
 			</PropertyField>
 			<PropertyField
-				label="Locked"
+				label={ct('Locked')}
 				modified={fieldModified('locked')}
 				onreset={() => resetField('locked')}
 				valueAlign="end"
@@ -389,11 +414,11 @@
 			</PropertyField>
 			{#if lockInherited}
 				<p class="px-1 pb-1 leading-snug text-muted text-[10px]">
-					Locked by parent. Unlock the parent to edit this layer.
+					{ct('Locked by parent. Unlock the parent to edit this layer.')}
 				</p>
 			{/if}
 			<PropertyField
-				label="Opacity"
+				label={ct('Opacity')}
 				exposed={exposedFlag('opacity')}
 				onexpose={(v) => toggleExpose('opacity', 'Opacity', v)}
 				modified={fieldModified('opacity')}
@@ -419,7 +444,7 @@
 					<div class="space-y-0.5 border-border/60 py-1 border-b last:border-b-0">
 						<p
 							class="px-2 pt-0.5 font-semibold tracking-wide text-muted text-[10px] uppercase"
-							title="Blueprint layer"
+							title={ct('Blueprint layer')}
 						>
 							{group.layerName}
 						</p>
@@ -450,6 +475,7 @@
 									/>
 								{:else if prop.field === 'fill' || prop.field === 'color' || prop.field === 'stroke' || prop.field === 'textBackground'}
 									<ColorPicker
+										{swatches}
 										size="xs"
 										value={String(current ?? '#000000')}
 										showSwatches={false}
@@ -480,22 +506,22 @@
 						class="rounded-md border-border px-2 py-1.5 text-xs hover:bg-surface-overlay border"
 						onclick={() => layer.definitionId && oneditwidget?.(layer.definitionId)}
 					>
-						Edit widget blueprint
+						{ct('Edit widget blueprint')}
 					</button>
 					<button
 						type="button"
 						class="rounded-md border-border px-2 py-1.5 text-xs text-danger hover:bg-surface-overlay border"
 						onclick={() => onbreakwidget?.()}
 					>
-						Break instance
+						{ct('Break instance')}
 					</button>
 				</div>
 			</PropertyGroup>
 		{/if}
 
-		<PropertyGroup title="Slot">
+		<PropertyGroup title={ct('Slot')}>
 			{#if layer.kind === 'namedSlot'}
-				<PropertyField label="Slot name">
+				<PropertyField label={ct('Slot name')}>
 					<Input
 						size="sm"
 						value={layer.slotName ?? layer.name}
@@ -512,11 +538,11 @@
 			{#if layer.parentId && doc?.layers.find((l) => l.id === layer.parentId)?.kind === 'widget'}
 				{@const parentWidget = doc.layers.find((l) => l.id === layer.parentId)}
 				{@const slots = listFillableSlotsForInstance(doc, parentWidget?.id ?? '')}
-				<PropertyField label="Fill slot">
+				<PropertyField label={ct('Fill slot')}>
 					<Select
 						size="xs"
 						options={[
-							{ value: '', label: 'Host (default)' },
+							{ value: '', label: ct('Host (default)') },
 							...slots.map((s) => ({ value: s, label: s }))
 						]}
 						value={layer.fillSlot ?? ''}
@@ -524,7 +550,7 @@
 					/>
 				</PropertyField>
 			{/if}
-			<PropertyField label="Anchors">
+			<PropertyField label={ct('Anchors')}>
 				<Select
 					size="xs"
 					options={anchorOptions}
@@ -536,7 +562,7 @@
 				Cómo se sujeta al padre al redimensionarlo: esquina fija, centro, o Stretch para estirarse
 				con el contenedor (como UMG).
 			</p>
-			<PropertyField label="Size rule">
+			<PropertyField label={ct('Size rule')}>
 				<Select
 					size="xs"
 					options={sizeRuleOptions}
@@ -555,7 +581,7 @@
 			</PropertyField>
 			{#if showChildAlignment}
 				<div class="gap-2 grid grid-cols-2">
-					<PropertyField label={parentKind === 'hBox' ? 'Align Y' : 'Align X'}>
+					<PropertyField label={parentKind === 'hBox' ? ct('Align Y') : ct('Align X')}>
 						<Select
 							size="xs"
 							options={alignAxisOptions}
@@ -586,7 +612,7 @@
 			{/if}
 			{#if showContainerPadding}
 				<div class="gap-x-1 gap-y-0.5 grid grid-cols-2">
-					<PropertyField label="Pad L" labelWidth="2.75rem" compact>
+					<PropertyField label={ct('Pad L')} labelWidth="2.75rem" compact>
 						<Input
 							type="number"
 							size="sm"
@@ -610,7 +636,7 @@
 							}}
 						/>
 					</PropertyField>
-					<PropertyField label="Pad T" labelWidth="2.75rem" compact>
+					<PropertyField label={ct('Pad T')} labelWidth="2.75rem" compact>
 						<Input
 							type="number"
 							size="sm"
@@ -634,7 +660,7 @@
 							}}
 						/>
 					</PropertyField>
-					<PropertyField label="Pad R" labelWidth="2.75rem" compact>
+					<PropertyField label={ct('Pad R')} labelWidth="2.75rem" compact>
 						<Input
 							type="number"
 							size="sm"
@@ -658,7 +684,7 @@
 							}}
 						/>
 					</PropertyField>
-					<PropertyField label="Pad B" labelWidth="2.75rem" compact>
+					<PropertyField label={ct('Pad B')} labelWidth="2.75rem" compact>
 						<Input
 							type="number"
 							size="sm"
@@ -685,7 +711,7 @@
 				</div>
 			{/if}
 			<PropertyField
-				label="Clip children"
+				label={ct('Clip children')}
 				modified={fieldModified('clipChildren')}
 				onreset={() => resetField('clipChildren')}
 				valueAlign="end"
@@ -698,7 +724,7 @@
 			</PropertyField>
 			{#if isContainerKind(layer.kind) || layer.kind === 'widget'}
 				<PropertyField
-					label="Auto size children"
+					label={ct('Auto size children')}
 					modified={fieldModified('autoSizeChildren')}
 					onreset={() => resetField('autoSizeChildren')}
 					valueAlign="end"
@@ -712,7 +738,7 @@
 			{/if}
 			{#if layer.kind === 'hBox' || layer.kind === 'vBox' || layer.kind === 'wrapBox' || layer.kind === 'uniformGrid'}
 				<PropertyField
-					label="Gap"
+					label={ct('Gap')}
 					modified={fieldModified('gap')}
 					onreset={() => resetField('gap')}
 				>
@@ -726,7 +752,7 @@
 			{/if}
 			{#if layer.kind === 'uniformGrid'}
 				<PropertyField
-					label="Columns"
+					label={ct('Columns')}
 					modified={fieldModified('columns')}
 					onreset={() => resetField('columns')}
 				>
@@ -744,12 +770,12 @@
 			{/if}
 		</PropertyGroup>
 
-		<PropertyGroup title="Transform">
+		<PropertyGroup title={ct('Transform')}>
 			<div class="mx-1 mb-1.5 min-w-0 gap-1.5 flex w-full flex-col">
 				<div
 					class="gap-0 rounded-xl border-border bg-surface-elevated p-0.5 shadow-sm flex w-full flex-nowrap items-center justify-between overflow-x-auto border"
 					role="toolbar"
-					aria-label="Position"
+					aria-label={ct('Position')}
 				>
 					{#each alignDock as action (action.id)}
 						{@const Icon = action.icon}
@@ -769,11 +795,11 @@
 				<div
 					class="gap-0 rounded-xl border-border bg-surface-elevated p-0.5 shadow-sm mx-auto flex w-fit flex-nowrap items-center border"
 					role="toolbar"
-					aria-label="Flip"
+					aria-label={ct('Flip')}
 				>
-					<Tooltip content="Flip horizontal" side="top" class="shrink-0">
+					<Tooltip content={ct('Flip horizontal')} side="top" class="shrink-0">
 						<IconButton
-							label="Flip horizontal"
+							label={ct('Flip horizontal')}
 							size="xs"
 							variant="ghost"
 							class={layer.flipX ? 'bg-brand-500/15 text-brand-600' : undefined}
@@ -783,9 +809,9 @@
 							<FlipHorizontal2 class="h-3.5 w-3.5" />
 						</IconButton>
 					</Tooltip>
-					<Tooltip content="Flip vertical" side="top" class="shrink-0">
+					<Tooltip content={ct('Flip vertical')} side="top" class="shrink-0">
 						<IconButton
-							label="Flip vertical"
+							label={ct('Flip vertical')}
 							size="xs"
 							variant="ghost"
 							class={layer.flipY ? 'bg-brand-500/15 text-brand-600' : undefined}
@@ -817,7 +843,7 @@
 						oninput={(e) => patchRect({ y: Number((e.currentTarget as HTMLInputElement).value) })}
 					/>
 				</PropertyField>
-				<PropertyField label="W" labelWidth="1.25rem" compact>
+				<PropertyField label={ct('W')} labelWidth="1.25rem" compact>
 					<Input
 						type="number"
 						size="sm"
@@ -826,7 +852,7 @@
 						oninput={(e) => patchRect({ w: Number((e.currentTarget as HTMLInputElement).value) })}
 					/>
 				</PropertyField>
-				<PropertyField label="H" labelWidth="1.25rem" compact>
+				<PropertyField label={ct('H')} labelWidth="1.25rem" compact>
 					<Input
 						type="number"
 						size="sm"
@@ -839,12 +865,14 @@
 			{#if parentLayoutLocked || parentSizeLocked}
 				<p class="px-1 pb-1 leading-snug text-muted text-[10px]">
 					{#if parentLayoutLocked && parentSizeLocked}
-						Position and size follow the parent layout (Grid / Scale Box).
+						{ct('Position and size follow the parent layout (Grid / Scale Box).')}
 					{:else if parentLayoutLocked}
-						X/Y follow the parent layout (HBox, VBox, Wrap, Grid). Resize is still allowed. Use
-						Group / Border / Overlay for free placement.
+						{ct(
+							'X/Y follow the parent layout (HBox, VBox, Wrap, Grid). Resize is still allowed. Use'
+						)}
+						{ct('Group / Border / Overlay for free placement.')}
 					{:else}
-						W/H follow the parent layout (Grid / Scale Box).
+						{ct('W/H follow the parent layout (Grid / Scale Box).')}
 					{/if}
 				</p>
 			{:else if layer.parentId}
@@ -853,7 +881,7 @@
 				</p>
 			{/if}
 			<PropertyField
-				label="Rotation"
+				label={ct('Rotation')}
 				modified={fieldModified('rotation')}
 				onreset={() => resetField('rotation')}
 			>
@@ -872,9 +900,9 @@
 			</PropertyField>
 		</PropertyGroup>
 
-		<PropertyGroup title="Effects">
+		<PropertyGroup title={ct('Effects')}>
 			<PropertyField
-				label="Shadow blur"
+				label={ct('Shadow blur')}
 				modified={fieldModified('shadowBlur')}
 				onreset={() => resetField('shadowBlur')}
 			>
@@ -892,11 +920,12 @@
 				/>
 			</PropertyField>
 			<PropertyField
-				label="Shadow color"
+				label={ct('Shadow color')}
 				modified={fieldModified('shadowColor')}
 				onreset={() => resetField('shadowColor')}
 			>
 				<ColorPicker
+					{swatches}
 					size="xs"
 					value={layer.shadowColor ?? '#000000'}
 					showSwatches={false}
@@ -904,7 +933,7 @@
 				/>
 			</PropertyField>
 			<PropertyField
-				label="Blur"
+				label={ct('Blur')}
 				modified={fieldModified('blur')}
 				onreset={() => resetField('blur')}
 			>
@@ -924,7 +953,7 @@
 		</PropertyGroup>
 
 		{#if layer.kind === 'image' || layer.kind === 'video'}
-			<PropertyGroup title={layer.kind === 'video' ? 'Video' : 'Image'}>
+			<PropertyGroup title={layer.kind === 'video' ? ct('Video') : ct('Image')}>
 				{#key layer.id}
 					<FileUploader
 						variant="single"
@@ -939,19 +968,19 @@
 					/>
 				{/key}
 				<PropertyField
-					label="Source"
+					label={ct('Source')}
 					exposed={exposedFlag('src')}
 					onexpose={(v) => toggleExpose('src', 'Source', v)}
 				>
 					<Input
 						size="sm"
 						value={layer.src ?? ''}
-						placeholder="https://…"
+						placeholder={ct('https://…')}
 						oninput={(e) =>
 							patch({ src: (e.currentTarget as HTMLInputElement).value || undefined })}
 					/>
 				</PropertyField>
-				<PropertyField label="Look">
+				<PropertyField label={ct('Look')}>
 					<div class="gap-1 flex flex-wrap">
 						{#each imageFilterPresets as preset (preset.id)}
 							<button
@@ -977,7 +1006,7 @@
 					</div>
 				</PropertyField>
 				<PropertyField
-					label="Brightness"
+					label={ct('Brightness')}
 					modified={fieldModified('brightness')}
 					onreset={() => resetField('brightness')}
 				>
@@ -996,7 +1025,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Contrast"
+					label={ct('Contrast')}
 					modified={fieldModified('contrast')}
 					onreset={() => resetField('contrast')}
 				>
@@ -1015,7 +1044,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Saturation"
+					label={ct('Saturation')}
 					modified={fieldModified('saturate')}
 					onreset={() => resetField('saturate')}
 				>
@@ -1034,7 +1063,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Fit"
+					label={ct('Fit')}
 					modified={fieldModified('objectFit')}
 					onreset={() => resetField('objectFit')}
 				>
@@ -1052,7 +1081,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Zoom"
+					label={ct('Zoom')}
 					modified={fieldModified('mediaScale')}
 					onreset={() => resetField('mediaScale')}
 				>
@@ -1070,7 +1099,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Position X"
+					label={ct('Position X')}
 					modified={fieldModified('mediaX')}
 					onreset={() => resetField('mediaX')}
 				>
@@ -1089,7 +1118,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Position Y"
+					label={ct('Position Y')}
 					modified={fieldModified('mediaY')}
 					onreset={() => resetField('mediaY')}
 				>
@@ -1108,7 +1137,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Corner radius"
+					label={ct('Corner radius')}
 					exposed={exposedFlag('borderRadius')}
 					onexpose={(v) => toggleExpose('borderRadius', 'Corner radius', v)}
 					modified={fieldModified('borderRadius')}
@@ -1131,9 +1160,9 @@
 		{/if}
 
 		{#if layer.kind === 'text' || layer.kind === 'sticky'}
-			<PropertyGroup title={layer.kind === 'sticky' ? 'Sticky note' : 'Text'}>
+			<PropertyGroup title={layer.kind === 'sticky' ? ct('Sticky note') : ct('Text')}>
 				<PropertyField
-					label="Content"
+					label={ct('Content')}
 					exposed={exposedFlag('text')}
 					onexpose={(v) => toggleExpose('text', 'Content', v)}
 					modified={fieldModified('text')}
@@ -1142,15 +1171,15 @@
 					<div class="min-w-0 relative w-full">
 						<Textarea
 							rows={2}
-							placeholder="Write the text…"
+							placeholder={ct('Write the text…')}
 							class="[&_textarea]:min-h-9 [&_textarea]:py-1.5 [&_textarea]:pr-8 [&_textarea]:text-xs [&_textarea]:resize-none"
 							value={layer.text ?? ''}
 							oninput={(e) => patch({ text: (e.currentTarget as HTMLTextAreaElement).value })}
 						/>
 						<div class="top-0.5 right-0.5 absolute">
-							<Tooltip content="Open large editor" side="left">
+							<Tooltip content={ct('Open large editor')} side="left">
 								<IconButton
-									label="Edit content"
+									label={ct('Edit content')}
 									size="xs"
 									variant="ghost"
 									onclick={() => (contentEditorOpen = true)}
@@ -1162,7 +1191,7 @@
 					</div>
 				</PropertyField>
 				<PropertyField
-					label="Auto size"
+					label={ct('Auto size')}
 					modified={fieldModified('autoSize')}
 					onreset={() => resetField('autoSize')}
 					valueAlign="end"
@@ -1174,7 +1203,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Font"
+					label={ct('Font')}
 					modified={fieldModified('fontFamily')}
 					onreset={() => resetField('fontFamily')}
 				>
@@ -1186,7 +1215,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Size"
+					label={ct('Size')}
 					exposed={exposedFlag('fontSize')}
 					onexpose={(v) => toggleExpose('fontSize', 'Size', v)}
 					modified={fieldModified('fontSize')}
@@ -1201,7 +1230,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Weight"
+					label={ct('Weight')}
 					modified={fieldModified('fontWeight')}
 					onreset={() => resetField('fontWeight')}
 				>
@@ -1213,7 +1242,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Style"
+					label={ct('Style')}
 					modified={fieldModified('fontStyle')}
 					onreset={() => resetField('fontStyle')}
 				>
@@ -1225,7 +1254,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Decoration"
+					label={ct('Decoration')}
 					modified={fieldModified('textDecoration')}
 					onreset={() => resetField('textDecoration')}
 				>
@@ -1237,14 +1266,14 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Align"
+					label={ct('Align')}
 					modified={fieldModified('textAlign')}
 					onreset={() => resetField('textAlign')}
 				>
 					<div
 						class="gap-0 rounded-xl border-border bg-surface-elevated p-0.5 shadow-sm flex w-full items-center justify-between border"
 						role="toolbar"
-						aria-label="Text align"
+						aria-label={ct('Text align')}
 					>
 						{#each textAlignDock as action (action.id)}
 							{@const Icon = action.icon}
@@ -1265,13 +1294,14 @@
 					</div>
 				</PropertyField>
 				<PropertyField
-					label="Color"
+					label={ct('Color')}
 					exposed={exposedFlag('color')}
 					onexpose={(v) => toggleExpose('color', 'Color', v)}
 					modified={fieldModified('color')}
 					onreset={() => resetField('color')}
 				>
 					<ColorPicker
+						{swatches}
 						size="xs"
 						value={layer.color ?? '#0f172a'}
 						onchange={(v) => patch({ color: v })}
@@ -1279,13 +1309,14 @@
 				</PropertyField>
 				{#if layer.kind === 'text'}
 					<PropertyField
-						label="Background"
+						label={ct('Background')}
 						exposed={exposedFlag('textBackground')}
 						onexpose={(v) => toggleExpose('textBackground', 'Background', v)}
 						modified={fieldModified('textBackground')}
 						onreset={() => resetField('textBackground')}
 					>
 						<ColorPicker
+							{swatches}
 							size="xs"
 							value={layer.textBackground ?? '#ffffff'}
 							alpha
@@ -1295,13 +1326,14 @@
 				{/if}
 				{#if layer.kind === 'sticky'}
 					<PropertyField
-						label="Note color"
+						label={ct('Note color')}
 						exposed={exposedFlag('fill')}
 						onexpose={(v) => toggleExpose('fill', 'Note color', v)}
 						modified={fieldModified('fill')}
 						onreset={() => resetField('fill')}
 					>
 						<ColorPicker
+							{swatches}
 							size="xs"
 							value={layer.fill ?? '#fef08a'}
 							onchange={(v) => patch({ fill: v })}
@@ -1309,7 +1341,7 @@
 					</PropertyField>
 				{/if}
 				<PropertyField
-					label="Letter spacing"
+					label={ct('Letter spacing')}
 					modified={fieldModified('letterSpacing')}
 					onreset={() => resetField('letterSpacing')}
 				>
@@ -1322,7 +1354,7 @@
 					/>
 				</PropertyField>
 				<PropertyField
-					label="Line height"
+					label={ct('Line height')}
 					modified={fieldModified('lineHeight')}
 					onreset={() => resetField('lineHeight')}
 				>
@@ -1338,16 +1370,16 @@
 			</PropertyGroup>
 			<Dialog
 				bind:open={contentEditorOpen}
-				title="Edit content"
-				description="Changes apply to the canvas as you type."
+				title={ct('Edit content')}
+				description={ct('Changes apply to the canvas as you type.')}
 				size="lg"
-				confirmLabel="Done"
+				confirmLabel={ct('Done')}
 				showCancel={false}
 			>
 				<Textarea
 					rows={12}
 					autofocus
-					placeholder="Write the text…"
+					placeholder={ct('Write the text…')}
 					value={layer.text ?? ''}
 					oninput={(e) => patch({ text: (e.currentTarget as HTMLTextAreaElement).value })}
 				/>
@@ -1355,15 +1387,16 @@
 		{/if}
 
 		{#if shapeKinds.includes(layer.kind) && layer.kind !== 'sticky'}
-			<PropertyGroup title="Appearance">
+			<PropertyGroup title={ct('Appearance')}>
 				<PropertyField
-					label="Fill"
+					label={ct('Fill')}
 					exposed={exposedFlag('fill')}
 					onexpose={(v) => toggleExpose('fill', 'Fill', v)}
 					modified={fieldModified('fill')}
 					onreset={() => resetField('fill')}
 				>
 					<ColorPicker
+						{swatches}
 						size="xs"
 						value={layer.fill ?? '#3b82f6'}
 						onchange={(v) => patch({ fill: v })}
@@ -1371,7 +1404,7 @@
 				</PropertyField>
 				{#if layer.kind === 'rect' || layer.kind === 'roundRect' || layer.kind === 'border'}
 					<PropertyField
-						label="Corner radius"
+						label={ct('Corner radius')}
 						exposed={exposedFlag('borderRadius')}
 						onexpose={(v) => toggleExpose('borderRadius', 'Corner radius', v)}
 						modified={fieldModified('borderRadius')}
@@ -1392,13 +1425,14 @@
 					</PropertyField>
 				{/if}
 				<PropertyField
-					label="Stroke"
+					label={ct('Stroke')}
 					exposed={exposedFlag('stroke')}
 					onexpose={(v) => toggleExpose('stroke', 'Stroke', v)}
 					modified={fieldModified('stroke')}
 					onreset={() => resetField('stroke')}
 				>
 					<ColorPicker
+						{swatches}
 						size="xs"
 						value={layer.stroke ?? '#000000'}
 						onchange={(v) => patch({ stroke: v })}
@@ -1406,7 +1440,7 @@
 				</PropertyField>
 				{#if layer.kind === 'line' || layer.kind === 'arrow' || layer.stroke}
 					<PropertyField
-						label="Stroke width"
+						label={ct('Stroke width')}
 						exposed={exposedFlag('strokeWidth')}
 						onexpose={(v) => toggleExpose('strokeWidth', 'Stroke width', v)}
 					>
@@ -1424,10 +1458,10 @@
 	{/if}
 
 	{#if doc && !layer && selectionCount <= 1}
-		<PropertyGroup title={widgetDefinition ? 'Widget artboard' : 'Artboard'}>
+		<PropertyGroup title={widgetDefinition ? ct('Widget artboard') : ct('Artboard')}>
 			{#if widgetDefinition}
 				<div class="gap-2 px-1 grid grid-cols-2">
-					<PropertyField label="Width">
+					<PropertyField label={ct('Width')}>
 						<Input
 							type="number"
 							size="sm"
@@ -1438,7 +1472,7 @@
 								})}
 						/>
 					</PropertyField>
-					<PropertyField label="Height">
+					<PropertyField label={ct('Height')}>
 						<Input
 							type="number"
 							size="sm"
@@ -1453,8 +1487,9 @@
 			{:else}
 				<p class="px-1 text-muted text-[11px]">{doc.width} × {doc.height}px</p>
 			{/if}
-			<PropertyField label="Background">
+			<PropertyField label={ct('Background')}>
 				<ColorPicker
+					{swatches}
 					size="xs"
 					value={doc.background || '#ffffff'}
 					alpha
@@ -1463,7 +1498,9 @@
 			</PropertyField>
 			{#if widgetDefinition}
 				<p class="px-1 pt-1 text-muted text-[10px]">
-					Select a layer to edit it. Use the eye icon on properties to expose them on instances.
+					{ct(
+						'Select a layer to edit it. Use the eye icon on properties to expose them on instances.'
+					)}
 				</p>
 			{/if}
 		</PropertyGroup>
