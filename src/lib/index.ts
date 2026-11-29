@@ -1124,7 +1124,7 @@ export type {
 	ImportResult
 } from './components/organisms/ImportWizard/ImportWizard.svelte';
 export { default as Tour } from './components/organisms/Tour/Tour.svelte';
-export type { TourStep } from './components/organisms/Tour/Tour.svelte';
+export type { TourStep, TourLabels } from './components/organisms/Tour/Tour.svelte';
 export { default as FeedbackWidget } from './components/organisms/FeedbackWidget/FeedbackWidget.svelte';
 export { default as RegisterForm } from './components/organisms/RegisterForm/RegisterForm.svelte';
 export { default as ForgotPasswordForm } from './components/organisms/ForgotPasswordForm/ForgotPasswordForm.svelte';

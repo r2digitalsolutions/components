@@ -153,6 +153,7 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions (a or button, both interactive) -->
 	<svelte:element
 		this={item.href && !item.disabled ? 'a' : 'button'}
+		data-nav-id={item.id}
 		href={item.href && !item.disabled ? item.href : undefined}
 		type={item.href && !item.disabled ? undefined : 'button'}
 		disabled={item.href ? undefined : item.disabled}
@@ -173,8 +174,8 @@
 				active && activeStyle === 'color'
 					? 'text-brand-700 dark:text-brand-300'
 					: active
-					? 'bg-brand-500/12 text-brand-600 dark:text-brand-400 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-brand-500)_22%,transparent)]'
-					: 'group-hover:bg-surface-overlay/80 bg-transparent'
+						? 'bg-brand-500/12 text-brand-600 dark:text-brand-400 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-brand-500)_22%,transparent)]'
+						: 'group-hover:bg-surface-overlay/80 bg-transparent'
 			]}
 		>
 			{#if item.iconComponent}
@@ -193,7 +194,7 @@
 			{/if}
 			{#if item.badge !== undefined && item.badge !== ''}
 				<span
-					class="-right-1.5 -top-1 h-4 min-w-4 bg-red-500 ring-surface-elevated ring-2 px-1 font-semibold text-white shadow-sm absolute flex items-center justify-center rounded-full text-[9px]"
+					class="-right-1.5 -top-1 h-4 min-w-4 bg-red-500 ring-surface-elevated px-1 font-semibold text-white shadow-sm absolute flex items-center justify-center rounded-full text-[9px] ring-2"
 				>
 					{item.badge}
 				</span>
@@ -218,7 +219,7 @@
 		'relative w-full',
 		fabItem && variant !== 'docked' && sizes.pad,
 		variant === 'docked' &&
-			'border-border bg-surface-elevated pb-[max(0.25rem,env(safe-area-inset-bottom))] border-t',
+			'border-border bg-surface-elevated border-t pb-[max(0.25rem,env(safe-area-inset-bottom))]',
 		(variant === 'floating' || variant === 'notch' || variant === 'pill') &&
 			'px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]',
 		variant === 'default' && 'pb-[max(0.25rem,env(safe-area-inset-bottom))]',
@@ -232,6 +233,7 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions (a or button, both interactive) -->
 		<svelte:element
 			this={fabItem.href && !fabItem.disabled ? 'a' : 'button'}
+			data-nav-id={fabItem.id}
 			href={fabItem.href && !fabItem.disabled ? fabItem.href : undefined}
 			type={fabItem.href && !fabItem.disabled ? undefined : 'button'}
 			disabled={fabItem.href ? undefined : fabItem.disabled}
@@ -240,7 +242,9 @@
 			class={[
 				'text-white absolute left-1/2 z-20 flex -translate-x-1/2 items-center justify-center',
 				fabShape === 'square' ? 'rounded-[1.15rem]' : 'rounded-full',
-				variant === 'docked' ? '-top-5 shadow-[0_10px_24px_-6px_color-mix(in_oklab,var(--color-brand-700)_55%,transparent)]' : 'top-0 shadow-[0_10px_28px_rgba(0,0,0,0.28)]',
+				variant === 'docked'
+					? '-top-5 shadow-[0_10px_24px_-6px_color-mix(in_oklab,var(--color-brand-700)_55%,transparent)]'
+					: 'top-0 shadow-[0_10px_28px_rgba(0,0,0,0.28)]',
 				'transition-all duration-200 active:scale-95',
 				'focus-visible:ring-brand-500/40 focus-visible:ring-offset-surface focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
 				sizes.fab,
