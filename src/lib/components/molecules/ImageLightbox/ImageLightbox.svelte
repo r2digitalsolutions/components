@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+
 	export interface LightboxImage {
 		src: string;
 		thumbSrc?: string; // filmstrip; defaults to poster, then src
@@ -49,6 +51,11 @@
 		maxZoom?: number;
 		/** Texts of the buttons, for translated apps. English by default. */
 		labels?: LightboxLabels;
+		/**
+		 * Side panel beside the media (details, author, actions…). On wide screens it sits on the right;
+		 * on narrow ones it goes under the media and the whole lightbox scrolls. Receives the current item.
+		 */
+		aside?: Snippet<[LightboxImage, number]>;
 		class?: string;
 		onclose?: () => void;
 		onchange?: (index: number) => void;
@@ -73,6 +80,7 @@
 		minZoom = 1,
 		maxZoom = 4,
 		labels = {},
+		aside,
 		class: className = '',
 		onclose,
 		onchange
@@ -317,6 +325,8 @@
 
 	function onKey(e: KeyboardEvent) {
 		if (!open) return;
+		const field = (e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]');
+		if (field && e.key !== 'Escape') return;
 		if (e.key === 'Escape' && closeOnEscape) {
 			e.preventDefault();
 			close();
@@ -406,7 +416,8 @@
 		popover="manual"
 		use:topLayer
 		class={[
-			'inset-0 m-0 p-0 fixed z-50 flex h-dvh max-h-none w-screen max-w-none flex-col overflow-visible border-0',
+			'inset-0 m-0 p-0 fixed z-50 flex h-dvh max-h-none w-screen max-w-none border-0',
+			aside ? 'flex-col overflow-x-hidden overflow-y-auto lg:flex-row lg:overflow-hidden' : 'flex-col overflow-visible',
 			blurBackdrop && 'backdrop-blur-xl',
 			className
 		]}
@@ -416,6 +427,12 @@
 		aria-label={current.alt ?? current.caption ?? 'Image preview'}
 		onclick={onBackdropClick}
 	>
+		<div
+			class={[
+				'relative flex min-w-0 flex-col',
+				aside ? 'h-[72dvh] shrink-0 lg:h-full lg:flex-1 lg:shrink' : 'min-h-0 flex-1'
+			]}
+		>
 		<!-- Top bar -->
 		<header
 			data-lightbox-chrome
@@ -502,6 +519,8 @@
 			bind:this={stageEl}
 			class={[
 				'min-h-0 px-12 sm:px-16 relative flex flex-1 items-center justify-center',
+				// Beside a panel on a phone, vertical drags scroll down to it instead of closing.
+				aside && scale <= minZoom ? 'touch-pan-y lg:touch-none' : 'touch-none',
 				!isVideo && (scale > minZoom || (draggable && hasMany)) ? 'cursor-grab' : 'cursor-default',
 				dragging && 'cursor-grabbing'
 			]}
@@ -561,7 +580,7 @@
 
 			<figure
 				class={[
-					'max-w-5xl relative flex max-h-full flex-col items-center will-change-transform',
+					'max-w-5xl relative flex max-h-full max-w-full min-w-0 flex-col items-center will-change-transform',
 					transitioning && 'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
 				]}
 				style={imageStyle}
@@ -573,8 +592,12 @@
 						class={[
 							'rounded-lg bg-black shadow-2xl overflow-hidden',
 							current.vertical
-								? 'aspect-[9/16] h-[min(72vh,860px)] max-w-[88vw]'
-								: 'aspect-video max-h-[min(72vh,860px)] w-[min(88vw,1024px)]'
+								? aside
+									? 'aspect-[9/16] h-[min(55dvh,860px)] max-w-[88vw] lg:h-[min(72vh,860px)]'
+									: 'aspect-[9/16] h-[min(72vh,860px)] max-w-[88vw]'
+								: aside
+									? 'aspect-video max-h-[min(60dvh,860px)] w-[min(88vw,1024px)] lg:max-h-[min(72vh,860px)] lg:w-[min(calc(100vw-30rem),1024px)]'
+									: 'aspect-video max-h-[min(72vh,860px)] w-[min(88vw,1024px)]'
 						]}
 					>
 						{#key current.src}
@@ -614,7 +637,9 @@
 						alt={current.alt ?? ''}
 						draggable="false"
 						class={[
-							'max-h-[min(72vh,860px)] max-w-[min(100%,88vw)] object-contain select-none',
+							aside
+								? 'max-h-[min(52dvh,860px)] max-w-full object-contain select-none lg:max-h-[min(72vh,860px)]'
+								: 'max-h-[min(72vh,860px)] max-w-[min(100%,88vw)] object-contain select-none',
 							!imageLoaded && 'opacity-0',
 							imageLoaded && 'opacity-100 transition-opacity duration-300'
 						]}
@@ -624,7 +649,8 @@
 			</figure>
 		</div>
 
-		<!-- Bottom dock -->
+		<!-- Bottom dock (only with something in it) -->
+		{#if (showCaptions && (current.caption || current.alt)) || showStrip}
 		<footer
 			data-lightbox-chrome
 			class="border-white/[0.06] bg-zinc-950/80 px-0 pb-3 pt-3 backdrop-blur-xl sm:pb-4 sm:pt-3.5 relative z-20 shrink-0 border-t"
@@ -710,5 +736,17 @@
 				</div>
 			{/if}
 		</footer>
+		{/if}
+		</div>
+
+		{#if aside}
+			<!-- data-lightbox-chrome: clicks and drags in the panel are its own, not swipes or a backdrop -->
+			<aside
+				data-lightbox-chrome
+				class="bg-surface-elevated text-primary border-border relative z-20 shrink-0 lg:w-[380px] lg:overflow-y-auto lg:border-l"
+			>
+				{@render aside(current, index)}
+			</aside>
+		{/if}
 	</div>
 {/if}

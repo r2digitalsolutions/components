@@ -30,7 +30,7 @@
 		zoomable?: boolean;
 		draggable?: boolean;
 		dismissible?: boolean;
-		variant?: 'gallery' | 'single' | 'many' | 'minimal' | 'media';
+		variant?: 'gallery' | 'single' | 'many' | 'minimal' | 'media' | 'aside';
 	} = $props();
 
 	let open = $state(false);
@@ -222,4 +222,14 @@
 	{zoomable}
 	{draggable}
 	{dismissible}
+	aside={variant === 'aside' ? details : undefined}
 />
+
+{#snippet details(item: LightboxImage, i: number)}
+	<div class="gap-4 p-5 flex flex-col">
+		<p class="text-xs font-semibold tracking-wide text-muted uppercase">Photo {i + 1} of {images.length}</p>
+		<h2 class="text-lg font-semibold">{item.alt}</h2>
+		<p class="text-sm text-secondary">{item.caption}</p>
+		<Button size="sm">Contact the author</Button>
+	</div>
+{/snippet}
