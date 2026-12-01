@@ -193,7 +193,7 @@
 		</svg>
 		{#if unreadCount > 0}
 			<span
-				class="pointer-events-none absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm"
+				class="pointer-events-none absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 py-0.5 text-[10px] font-bold leading-none text-white shadow-sm"
 			>
 				{unreadCount > 9 ? '9+' : unreadCount}
 			</span>

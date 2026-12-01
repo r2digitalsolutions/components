@@ -16,7 +16,7 @@
 		danger: 'bg-red-500 text-white hover:bg-red-600',
 		warning: 'bg-amber-500 text-white hover:bg-amber-600',
 		success: 'bg-emerald-500 text-white hover:bg-emerald-600',
-		brand: 'bg-brand-500 text-white hover:bg-brand-600',
+		brand: 'bg-brand-600 text-white hover:bg-brand-700',
 		muted: 'bg-zinc-500 text-white hover:bg-zinc-600'
 	};
 

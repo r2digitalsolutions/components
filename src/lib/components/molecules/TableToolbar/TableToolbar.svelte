@@ -120,7 +120,7 @@
 						class={[
 							'rounded-md px-2 py-1 text-[11px] font-medium transition-colors',
 							density === d.id
-								? 'bg-brand-500 text-white'
+								? 'bg-brand-600 text-white'
 								: 'text-secondary hover:bg-surface-overlay hover:text-primary'
 						]}
 						onclick={() => setDensity(d.id)}

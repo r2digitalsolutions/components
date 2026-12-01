@@ -35,7 +35,7 @@
 				class={[
 					'rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
 					themeStore.theme === option.value
-						? 'bg-brand-500 text-white shadow-sm'
+						? 'bg-brand-600 text-white shadow-sm'
 						: 'text-secondary hover:bg-surface-overlay hover:text-primary'
 				]}
 				aria-pressed={themeStore.theme === option.value}

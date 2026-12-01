@@ -70,7 +70,7 @@
 			'inline-flex shrink-0 items-center justify-center',
 			paintMono && 'brand-mark-mono bg-current',
 			logoSrc && !paintMono && 'bg-white shadow-sm overflow-hidden',
-			!logoSrc && 'bg-brand-500 font-bold tracking-tight text-white shadow-sm',
+			!logoSrc && 'bg-brand-600 font-bold tracking-tight text-white shadow-sm',
 			box[size]
 		]}
 		style:mask-image={monoMask}

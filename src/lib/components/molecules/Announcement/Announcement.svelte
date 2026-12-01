@@ -41,7 +41,7 @@
 		brand: {
 			bar: 'border-brand-200/80 bg-brand-50 text-brand-950 dark:border-brand-900/50 dark:bg-brand-950/50 dark:text-brand-50',
 			badge:
-				'bg-brand-500 text-white dark:bg-brand-400 dark:text-brand-950',
+				'bg-brand-600 text-white dark:bg-brand-400 dark:text-brand-950',
 			link: 'text-brand-700 hover:text-brand-900 dark:text-brand-300 dark:hover:text-brand-100',
 			dismiss: 'text-brand-700/70 hover:bg-brand-500/10 hover:text-brand-900 dark:text-brand-300/70 dark:hover:bg-brand-400/10 dark:hover:text-brand-100',
 			icon: 'text-brand-600 dark:text-brand-400'

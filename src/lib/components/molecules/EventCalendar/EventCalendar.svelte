@@ -268,7 +268,7 @@
 							<span
 								class={[
 									'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
-									isToday && 'bg-brand-500 text-white',
+									isToday && 'bg-brand-600 text-white',
 									isSelected && !isToday && 'bg-brand-500/15 text-brand-700 dark:text-brand-300',
 									!isToday && !isSelected && 'text-primary'
 								]}

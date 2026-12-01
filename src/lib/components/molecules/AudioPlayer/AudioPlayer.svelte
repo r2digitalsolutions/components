@@ -161,7 +161,7 @@
 	>
 		<button
 			type="button"
-			class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white shadow-sm transition hover:bg-brand-600"
+			class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm transition hover:bg-brand-700"
 			onclick={toggle}
 			aria-label={playing ? 'Pause' : 'Play'}
 		>
@@ -271,7 +271,7 @@
 
 					<button
 						type="button"
-						class="flex h-11 w-11 items-center justify-center rounded-full bg-brand-500 text-white shadow-sm transition hover:bg-brand-600"
+						class="flex h-11 w-11 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm transition hover:bg-brand-700"
 						onclick={toggle}
 						aria-label={playing ? 'Pause' : 'Play'}
 					>

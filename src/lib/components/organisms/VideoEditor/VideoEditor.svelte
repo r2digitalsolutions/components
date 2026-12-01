@@ -873,7 +873,7 @@
 	const tabBtn = (active: boolean) =>
 		[
 			'flex-1 rounded-md px-1.5 py-1.5 text-[10px] font-medium transition-colors',
-			active ? 'bg-brand-500 text-white' : 'text-secondary hover:bg-surface-overlay'
+			active ? 'bg-brand-600 text-white' : 'text-secondary hover:bg-surface-overlay'
 		].join(' ');
 </script>
 

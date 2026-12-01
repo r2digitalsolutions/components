@@ -890,7 +890,7 @@
 									type="button"
 									class={[
 										'inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold hover:bg-surface-overlay',
-										cell.key === todayKey && 'bg-brand-500 text-white hover:bg-brand-600',
+										cell.key === todayKey && 'bg-brand-600 text-white hover:bg-brand-700',
 										cell.key === focusKey && cell.key !== todayKey && 'bg-surface-overlay'
 									]}
 									onclick={() => {
@@ -957,7 +957,7 @@
 									<p
 										class={[
 											'mx-auto mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold',
-											col.key === todayKey ? 'bg-brand-500 text-white' : 'text-primary'
+											col.key === todayKey ? 'bg-brand-600 text-white' : 'text-primary'
 										]}
 									>
 										{(col.date ?? parseIso(col.key)).getDate()}

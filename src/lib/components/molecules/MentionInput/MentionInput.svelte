@@ -488,7 +488,7 @@
 									<span
 										class={[
 											'h-8 w-8 font-semibold flex shrink-0 items-center justify-center rounded-full text-[11px]',
-											active ? 'bg-brand-500 text-white' : 'bg-surface-overlay text-secondary'
+											active ? 'bg-brand-600 text-white' : 'bg-surface-overlay text-secondary'
 										]}
 									>
 										{initials(item.label)}

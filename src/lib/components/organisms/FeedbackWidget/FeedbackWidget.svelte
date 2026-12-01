@@ -58,7 +58,7 @@
 							class={[
 								'h-8 w-8 rounded-lg text-xs font-medium',
 								score === n
-									? 'bg-brand-500 text-white'
+									? 'bg-brand-600 text-white'
 									: 'bg-surface-overlay text-secondary hover:bg-surface'
 							]}
 							onclick={() => (score = n)}

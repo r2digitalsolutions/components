@@ -279,7 +279,7 @@
 						</button>
 						<button
 							type="button"
-							class="flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 text-white shadow-md transition hover:bg-brand-600"
+							class="flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-md transition hover:bg-brand-700"
 							onclick={toggle}
 							aria-label={playing ? 'Pause' : 'Play'}
 						>

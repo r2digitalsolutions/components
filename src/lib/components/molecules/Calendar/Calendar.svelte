@@ -386,8 +386,8 @@
 			disabled && 'cursor-not-allowed opacity-30',
 			!disabled && !selected && !mid && 'text-primary hover:bg-surface-overlay',
 			mid && 'rounded-none bg-brand-500/15 text-primary',
-			selected && mode !== 'range' && 'bg-brand-500 font-semibold text-white',
-			edge && 'bg-brand-500 font-semibold text-white',
+			selected && mode !== 'range' && 'bg-brand-600 font-semibold text-white',
+			edge && 'bg-brand-600 font-semibold text-white',
 			selected &&
 				mode === 'range' &&
 				rangeStart &&
@@ -412,7 +412,7 @@
 			'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30',
 			disabled && 'cursor-not-allowed opacity-30',
 			!disabled && !active && 'text-primary hover:bg-surface-overlay',
-			active && 'bg-brand-500 font-semibold text-white'
+			active && 'bg-brand-600 font-semibold text-white'
 		];
 	}
 </script>

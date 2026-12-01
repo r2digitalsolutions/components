@@ -39,7 +39,7 @@
 
 	const variantClasses: Record<IconButtonVariant, string> = {
 		primary:
-			'bg-brand-500 text-white hover:bg-brand-600 active:bg-brand-700 focus-visible:ring-brand-500 shadow-sm',
+			'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800 focus-visible:ring-brand-500 shadow-sm',
 		secondary:
 			'bg-surface-elevated text-primary border border-border hover:bg-surface-overlay hover:border-border-strong focus-visible:ring-brand-500 shadow-sm',
 		ghost: 'text-secondary hover:text-primary hover:bg-surface-overlay focus-visible:ring-brand-500',

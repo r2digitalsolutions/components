@@ -134,7 +134,7 @@
 								class={[
 									'relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-medium tabular-nums transition',
 									active
-										? 'bg-brand-500 text-white shadow-sm shadow-brand-500/25'
+										? 'bg-brand-600 text-white shadow-sm shadow-brand-500/25'
 										: 'bg-surface-overlay text-muted group-hover:bg-surface-elevated group-hover:text-primary'
 								]}
 								onclick={() => onselect?.(track, i)}

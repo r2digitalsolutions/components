@@ -2142,7 +2142,7 @@
 									class={[
 										'rounded-md px-2 py-1.5 text-xs font-medium flex-1 transition-colors',
 										sidebarTab === 'elements'
-											? 'bg-brand-500 text-white'
+											? 'bg-brand-600 text-white'
 											: 'text-secondary hover:bg-surface-overlay'
 									]}
 									onclick={() => (sidebarTab = 'elements')}
@@ -2154,7 +2154,7 @@
 									class={[
 										'rounded-md px-2 py-1.5 text-xs font-medium flex-1 transition-colors',
 										sidebarTab === 'widgets'
-											? 'bg-brand-500 text-white'
+											? 'bg-brand-600 text-white'
 											: 'text-secondary hover:bg-surface-overlay'
 									]}
 									onclick={() => (sidebarTab = 'widgets')}
@@ -2166,7 +2166,7 @@
 									class={[
 										'rounded-md px-2 py-1.5 text-xs font-medium flex-1 transition-colors',
 										sidebarTab === 'uploads'
-											? 'bg-brand-500 text-white'
+											? 'bg-brand-600 text-white'
 											: 'text-secondary hover:bg-surface-overlay'
 									]}
 									onclick={() => (sidebarTab = 'uploads')}

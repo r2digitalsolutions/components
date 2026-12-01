@@ -359,7 +359,7 @@
 						/>
 					{:else}
 						<span
-							class="flex h-full w-full items-center justify-center rounded-full bg-brand-500 text-xs font-semibold text-white"
+							class="flex h-full w-full items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white"
 						>
 							{initials(item.name)}
 						</span>
@@ -439,7 +439,7 @@
 						/>
 					{:else}
 						<span
-							class="flex h-full w-full items-center justify-center bg-brand-500 text-[10px] font-semibold text-white"
+							class="flex h-full w-full items-center justify-center bg-brand-600 text-[10px] font-semibold text-white"
 						>
 							{initials(activeItem.name)}
 						</span>

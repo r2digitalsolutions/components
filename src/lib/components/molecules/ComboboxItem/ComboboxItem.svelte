@@ -80,7 +80,7 @@
 			disabled && 'cursor-not-allowed opacity-40',
 			!disabled &&
 				(item.isHighlighted
-					? 'bg-brand-500 text-white'
+					? 'bg-brand-600 text-white'
 					: item.isSelected
 						? 'bg-brand-500/10 font-medium text-primary'
 						: 'text-primary hover:bg-surface-overlay'),

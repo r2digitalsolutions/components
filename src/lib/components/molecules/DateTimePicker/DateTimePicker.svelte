@@ -550,7 +550,7 @@
 										'rounded-lg px-2 py-1.5 text-sm w-full transition-colors',
 										hourBlocked(h) && 'cursor-not-allowed opacity-30',
 										selectedH === h
-											? 'bg-brand-500 font-semibold text-white'
+											? 'bg-brand-600 font-semibold text-white'
 											: 'text-primary hover:bg-surface-overlay disabled:hover:bg-transparent'
 									]}
 								>
@@ -576,7 +576,7 @@
 										'rounded-lg px-2 py-1.5 text-sm w-full transition-colors',
 										minuteBlocked(m) && 'cursor-not-allowed opacity-30',
 										selectedM === m
-											? 'bg-brand-500 font-semibold text-white'
+											? 'bg-brand-600 font-semibold text-white'
 											: 'text-primary hover:bg-surface-overlay disabled:hover:bg-transparent'
 									]}
 								>

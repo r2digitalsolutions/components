@@ -34,7 +34,7 @@
 			class="h-8 w-8 shrink-0 rounded-full object-cover self-end"
 		/>
 	{:else if author}
-		<div class={['h-8 w-8 shrink-0 rounded-full flex items-center justify-center text-xs font-bold self-end', isRight ? 'bg-brand-500 text-white' : 'bg-surface-overlay text-secondary']}>
+		<div class={['h-8 w-8 shrink-0 rounded-full flex items-center justify-center text-xs font-bold self-end', isRight ? 'bg-brand-600 text-white' : 'bg-surface-overlay text-secondary']}>
 			{author.charAt(0).toUpperCase()}
 		</div>
 	{/if}
@@ -48,7 +48,7 @@
 			class={[
 				'rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm',
 				isRight
-					? 'rounded-br-sm bg-brand-500 text-white'
+					? 'rounded-br-sm bg-brand-600 text-white'
 					: 'rounded-bl-sm bg-surface-overlay text-primary border border-border'
 			]}
 		>
