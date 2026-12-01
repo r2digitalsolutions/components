@@ -205,7 +205,7 @@
 						</span>
 						{#if value === locale.code}
 							<span
-								class="h-6 w-6 bg-brand-500 text-white flex items-center justify-center rounded-full"
+								class="h-6 w-6 bg-brand-600 text-white flex items-center justify-center rounded-full"
 							>
 								<Check class="h-3.5 w-3.5" />
 							</span>

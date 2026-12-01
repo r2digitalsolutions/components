@@ -78,7 +78,7 @@
 						'group flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-left transition-colors duration-100 outline-none',
 						'focus-visible:ring-2 focus-visible:ring-brand-500/30',
 						node.disabled && 'cursor-not-allowed opacity-40',
-						!node.disabled && isSelected && 'bg-brand-500 text-white font-medium',
+						!node.disabled && isSelected && 'bg-brand-600 text-white font-medium',
 						!node.disabled && !isSelected && 'text-primary hover:bg-surface-overlay',
 					]}
 				>

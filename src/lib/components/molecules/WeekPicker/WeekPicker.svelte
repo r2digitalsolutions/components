@@ -152,7 +152,7 @@
 			'relative rounded-xl px-2 py-3 text-sm transition-colors',
 			'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30',
 			disabled && 'cursor-not-allowed opacity-30',
-			!disabled && selected && 'bg-brand-500 font-semibold text-white shadow-sm',
+			!disabled && selected && 'bg-brand-600 font-semibold text-white shadow-sm',
 			!disabled &&
 				!selected &&
 				current &&
@@ -258,7 +258,7 @@
 							<span
 								class={[
 									'relative flex h-8 items-center justify-center text-xs tabular-nums',
-									inWeek && 'bg-brand-500 font-medium text-white',
+									inWeek && 'bg-brand-600 font-medium text-white',
 									inWeek && i === 0 && 'rounded-l-lg',
 									inWeek && i === 6 && 'rounded-r-lg',
 									!inWeek && outside && 'text-muted/40',

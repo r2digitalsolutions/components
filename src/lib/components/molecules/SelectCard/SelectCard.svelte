@@ -70,7 +70,7 @@
 	};
 
 	const badgeTone: Record<SelectCardTone, string> = {
-		brand: 'border-brand-500 bg-brand-500 text-white',
+		brand: 'border-brand-600 bg-brand-600 text-white',
 		neutral:
 			'border-neutral-700 bg-neutral-800 text-white dark:border-neutral-300 dark:bg-neutral-200 dark:text-neutral-900',
 		success: 'border-emerald-500 bg-emerald-500 text-white',

@@ -151,7 +151,7 @@
 				class={[
 					'flex w-full items-center gap-0.5 rounded-lg text-sm transition-colors',
 					node.disabled && 'opacity-40',
-					!node.disabled && isSelected && !hasChildren && 'bg-brand-500 text-white',
+					!node.disabled && isSelected && !hasChildren && 'bg-brand-600 text-white',
 					!node.disabled && (!isSelected || hasChildren) && 'text-primary hover:bg-surface-overlay'
 				]}
 			>

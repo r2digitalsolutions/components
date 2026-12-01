@@ -157,7 +157,7 @@
 				type="button"
 				class={[
 					'inline-flex shrink-0 items-center justify-center self-stretch rounded-lg font-medium transition-colors',
-					'bg-brand-500 text-white hover:bg-brand-600 active:bg-brand-700',
+					'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800',
 					'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40',
 					'disabled:cursor-not-allowed disabled:opacity-60',
 					btnPad
@@ -172,7 +172,7 @@
 				type="button"
 				class={[
 					'inline-flex shrink-0 items-center justify-center rounded-lg font-medium transition-colors',
-					'bg-brand-500 text-white hover:bg-brand-600',
+					'bg-brand-600 text-white hover:bg-brand-700',
 					'disabled:cursor-not-allowed disabled:opacity-60',
 					size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-xs'
 				]}

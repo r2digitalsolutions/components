@@ -38,7 +38,7 @@
 
 	const selectedClasses: Record<ChipVariant, string> = {
 		default: 'bg-surface-elevated text-primary border-border-strong ring-1 ring-brand-500/30',
-		primary: 'bg-brand-500 text-white border-brand-500',
+		primary: 'bg-brand-600 text-white border-brand-600',
 		success: 'bg-green-600 text-white border-green-600',
 		warning: 'bg-amber-500 text-white border-amber-500',
 		error: 'bg-red-500 text-white border-red-500'

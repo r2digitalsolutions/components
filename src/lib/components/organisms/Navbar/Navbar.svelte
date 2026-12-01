@@ -125,7 +125,7 @@
 {#snippet brandMark()}
 	<span
 		class={[
-			'rounded-lg bg-brand-500 font-bold text-white flex items-center justify-center',
+			'rounded-lg bg-brand-600 font-bold text-white flex items-center justify-center',
 			size === 'lg' ? 'h-8 w-8 text-xs' : 'h-7 w-7 text-[11px]'
 		]}
 		aria-hidden="true"

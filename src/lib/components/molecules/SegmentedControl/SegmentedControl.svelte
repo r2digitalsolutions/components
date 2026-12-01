@@ -73,7 +73,7 @@
 				sizeClasses[size],
 				fullWidth && 'min-w-0 flex-1 shrink',
 				isActive
-					? 'bg-brand-500 text-white shadow-sm'
+					? 'bg-brand-600 text-white shadow-sm'
 					: 'text-secondary hover:bg-surface-elevated/70 hover:text-primary',
 				item.disabled && 'cursor-not-allowed opacity-40'
 			]}

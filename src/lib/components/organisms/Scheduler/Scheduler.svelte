@@ -544,7 +544,7 @@
 										? 'bg-brand-500/15 text-brand-800 dark:text-brand-200'
 										: '',
 									(day.isStart || (!isRange && day.iso === date) || day.isEnd)
-										? 'bg-brand-500 text-white shadow-sm'
+										? 'bg-brand-600 text-white shadow-sm'
 										: !day.inSelection && day.hasSlots
 											? 'bg-surface-elevated text-primary hover:bg-surface-overlay'
 											: !day.inSelection

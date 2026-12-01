@@ -67,7 +67,7 @@
 				btn,
 				on
 					? level === 'admin'
-						? 'bg-brand-500 text-white shadow-sm'
+						? 'bg-brand-600 text-white shadow-sm'
 						: level === 'write'
 							? 'bg-sky-500 text-white shadow-sm'
 							: 'border border-border bg-surface-elevated text-primary shadow-sm'

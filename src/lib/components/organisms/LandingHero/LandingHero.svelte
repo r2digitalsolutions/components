@@ -231,7 +231,7 @@
 						<span
 							class={[
 								'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
-								isDarkTone ? 'bg-white text-zinc-950' : 'bg-brand-500 text-white'
+								isDarkTone ? 'bg-white text-zinc-950' : 'bg-brand-600 text-white'
 							]}
 						>
 							{announcement.badge}

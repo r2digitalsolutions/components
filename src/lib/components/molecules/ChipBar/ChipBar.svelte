@@ -112,7 +112,7 @@
 		}
 		if (variant === 'solid') {
 			return isActive
-				? 'border-brand-500 bg-brand-500 text-white shadow-sm'
+				? 'border-brand-600 bg-brand-600 text-white shadow-sm'
 				: 'border-border bg-surface-elevated text-secondary hover:border-border-strong hover:bg-surface-overlay hover:text-primary';
 		}
 		if (variant === 'outline') {

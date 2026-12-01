@@ -64,7 +64,7 @@
 	};
 
 	const shellClasses: Record<SplitVariant, string> = {
-		primary: 'bg-brand-500 text-white shadow-sm',
+		primary: 'bg-brand-600 text-white shadow-sm',
 		secondary: 'bg-surface-elevated text-primary border border-border shadow-sm',
 		ghost: 'text-secondary',
 		outline: 'border-2 border-brand-500 text-brand-600 dark:text-brand-400',

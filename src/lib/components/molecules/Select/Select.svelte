@@ -673,7 +673,7 @@
 								'transition-[background-color,color,box-shadow] duration-75',
 								option.disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer',
 								isHighlighted && !option.disabled
-									? 'bg-brand-500 text-white shadow-sm'
+									? 'bg-brand-600 text-white shadow-sm'
 									: isSelected && !option.disabled
 										? 'font-medium text-primary'
 										: 'text-primary hover:bg-surface-overlay'

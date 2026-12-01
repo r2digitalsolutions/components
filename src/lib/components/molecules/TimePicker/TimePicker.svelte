@@ -367,7 +367,7 @@
 								'focus-visible:ring-brand-500/30 focus-visible:ring-2 focus-visible:outline-none',
 								disabledHour && 'cursor-not-allowed opacity-30',
 								selectedH === h
-									? 'bg-brand-500 font-semibold text-white'
+									? 'bg-brand-600 font-semibold text-white'
 									: 'text-primary hover:bg-surface-overlay'
 							]}
 						>
@@ -401,7 +401,7 @@
 								'focus-visible:ring-brand-500/30 focus-visible:ring-2 focus-visible:outline-none',
 								disabledMin && 'cursor-not-allowed opacity-30',
 								selectedM === m
-									? 'bg-brand-500 font-semibold text-white'
+									? 'bg-brand-600 font-semibold text-white'
 									: 'text-primary hover:bg-surface-overlay'
 							]}
 						>

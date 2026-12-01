@@ -367,7 +367,7 @@
 													/>
 												{:else}
 													<span
-														class="flex h-5 w-5 items-center justify-center rounded-full bg-brand-500 text-[9px] font-bold text-white"
+														class="flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[9px] font-bold text-white"
 													>
 														{initials(card.assignee.name)}
 													</span>

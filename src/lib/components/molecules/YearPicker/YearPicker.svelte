@@ -91,7 +91,7 @@
 						'relative rounded-xl px-2 py-3 text-sm tabular-nums transition-colors',
 						'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30',
 						disabled && 'cursor-not-allowed opacity-30',
-						!disabled && selected && 'bg-brand-500 font-semibold text-white shadow-sm',
+						!disabled && selected && 'bg-brand-600 font-semibold text-white shadow-sm',
 						!disabled &&
 							!selected &&
 							current &&

@@ -152,7 +152,7 @@
 
 	const countBadgeClass = $derived(
 		tone === 'brand'
-			? 'bg-brand-500 text-white'
+			? 'bg-brand-600 text-white'
 			: 'bg-surface-overlay text-primary ring-1 ring-border'
 	);
 

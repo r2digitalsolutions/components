@@ -25,8 +25,8 @@
 		class={[
 			'inline-flex shrink-0 items-center justify-center rounded-full font-semibold tabular-nums transition-colors',
 			dims,
-			state === 'complete' && 'bg-brand-500 text-white',
-			state === 'current' && 'bg-brand-500 text-white',
+			state === 'complete' && 'bg-brand-600 text-white',
+			state === 'current' && 'bg-brand-600 text-white',
 			state === 'upcoming' && 'bg-surface-overlay text-muted ring-1 ring-border'
 		]}
 		aria-current={state === 'current' ? 'step' : undefined}
