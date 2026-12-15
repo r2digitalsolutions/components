@@ -18,7 +18,8 @@
 
 	// One gradient id per instance: a fixed id repeats on every seal of a listing (invalid HTML), and
 	// if the first copy sits inside something hidden every seal loses its fill.
-	const gradientId = `r2-verified-gradient-${$props.id()}`;
+	const uid = $props.id();
+	const gradientId = `r2-verified-gradient-${uid}`;
 
 	const sizeClass = $derived(
 		{
